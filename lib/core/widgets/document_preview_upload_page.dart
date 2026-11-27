@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../api/api.dart';
+import '../../api/cloudflare_r2_service.dart';
 import '../../api/document_upload_service.dart';
 import '../theme.dart';
 import 'circular_back_button.dart';
@@ -503,9 +503,7 @@ class _DocumentPreviewUploadPageState extends State<DocumentPreviewUploadPage> {
 
     // If it's a remote image URL
     if (_isImage && widget.fileUrl != null) {
-      final fullUrl = widget.fileUrl!.startsWith('http')
-          ? widget.fileUrl!
-          : '${ApiConfig.baseUrl}${widget.fileUrl}';
+      final fullUrl = CloudflareR2Service.resolveDocumentUrl(widget.fileUrl!);
 
       return Container(
         height: 380,
@@ -599,9 +597,9 @@ class _DocumentPreviewUploadPageState extends State<DocumentPreviewUploadPage> {
             ElevatedButton.icon(
               onPressed: () async {
                 try {
-                  final url = widget.fileUrl!.startsWith('http')
-                      ? widget.fileUrl!
-                      : '${ApiConfig.baseUrl}${widget.fileUrl}';
+                  final url = CloudflareR2Service.resolveDocumentUrl(
+                    widget.fileUrl!,
+                  );
                   final uri = Uri.parse(url);
                   if (await canLaunchUrl(uri)) {
                     await launchUrl(uri, mode: LaunchMode.externalApplication);

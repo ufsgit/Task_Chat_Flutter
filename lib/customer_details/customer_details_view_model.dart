@@ -583,6 +583,72 @@ class CustomerDetailsViewModel extends ChangeNotifier {
     return urls.isNotEmpty ? urls.first : null;
   }
 
+  /// Normalizes a customer phone number for WhatsApp deep links.
+  static String? formatWhatsAppPhone(String rawPhone) {
+    final trimmed = rawPhone.trim();
+    if (trimmed.isEmpty) return null;
+    final numberOnly = trimmed.startsWith('whatsapp:')
+        ? trimmed.substring('whatsapp:'.length)
+        : trimmed.startsWith('tel:')
+        ? trimmed.substring(4)
+        : trimmed;
+    final cleanNumber = numberOnly.replaceAll(RegExp(r'[^0-9+]'), '');
+    var whatsappNumber = cleanNumber.replaceAll('+', '');
+    if (whatsappNumber.isEmpty) return null;
+    if (whatsappNumber.length == 10) {
+      whatsappNumber = '91$whatsappNumber';
+    }
+    return whatsappNumber;
+  }
+
+  /// Sends the selected brochure link(s) directly to the customer's phone number on WhatsApp.
+  /// Falls back to [shareBrochureFromLink] if the customer has no phone number.
+  Future<bool> sendBrochureToCustomerWhatsApp({
+    required List<String> docUrls,
+    Future<void> Function(String phone, {required String text})? whatsAppLauncher,
+  }) async {
+    if (docUrls.isEmpty) return false;
+
+    final whatsappNumber = formatWhatsAppPhone(customer.phoneNumber);
+    if (whatsappNumber == null) {
+      return shareBrochureFromLink(overrideDocUrls: docUrls);
+    }
+
+    final message = docUrls.length == 1
+        ? 'Please find our brochure here:\n${docUrls.first}'
+        : 'Please find our brochures here:\n${docUrls.join('\n')}';
+
+    if (whatsAppLauncher != null) {
+      await whatsAppLauncher(whatsappNumber, text: message);
+      return true;
+    }
+
+    final encodedText = Uri.encodeComponent(message);
+    if (!kIsWeb) {
+      final nativeUri =
+          Uri.parse('whatsapp://send?phone=$whatsappNumber&text=$encodedText');
+      try {
+        final launched = await launchUrl(
+          nativeUri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (launched) return true;
+      } catch (_) {}
+    }
+
+    try {
+      final webUri =
+          Uri.parse('https://wa.me/$whatsappNumber?text=$encodedText');
+      final launched = await launchUrl(
+        webUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return true;
+    } catch (_) {}
+
+    return false;
+  }
+
   /// Takes brochure document(s) from the link(s) configured in [ApiConfig.brochure]
   /// and shares them (single or multiple) with the customer or staff-selected recipients.
   Future<bool> shareBrochureFromLink({

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:lottie/lottie.dart';
 import '../api/document_upload_service.dart';
 import '../core/widgets/app_pill_notification.dart';
 import '../core/widgets/circular_back_button.dart';
@@ -310,18 +309,13 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
         selectedUrls = chosen;
       }
 
-      final bool success = await _runWithLoadingFilesDialog(
-        label: selectedUrls.length > 1
-            ? 'Preparing brochures...'
-            : 'Preparing brochure...',
-        task: () => _viewModel.shareBrochureFromLink(
-          overrideDocUrls: selectedUrls,
-        ),
+      final bool success = await _viewModel.sendBrochureToCustomerWhatsApp(
+        docUrls: selectedUrls,
       );
       if (!success && mounted) {
         AppNotification.showError(
           context,
-          'Failed to load doc',
+          'Could not open WhatsApp for sharing',
         );
       }
     } catch (e) {
@@ -329,81 +323,6 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
       if (mounted) {
         AppNotification.showError(context, 'Failed to load doc');
       }
-    }
-  }
-
-  Future<T> _runWithLoadingFilesDialog<T>({
-    required String label,
-    required Future<T> Function() task,
-  }) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dialogBg = isDark ? AppDarkColors.surfaceCard : Colors.white;
-    final textPrimary =
-        isDark ? AppDarkColors.textPrimary : AppColors.textPrimary;
-
-    bool dialogOpen = true;
-    late final AppLifecycleListener lifecycleListener;
-    void closeDialog() {
-      if (dialogOpen && mounted) {
-        dialogOpen = false;
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-    }
-
-    lifecycleListener = AppLifecycleListener(
-      onInactive: closeDialog,
-    );
-
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return PopScope(
-          canPop: false,
-          child: Dialog(
-            backgroundColor: dialogBg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 90,
-                    width: 240,
-                    child: Lottie.asset(
-                      'assets/animations/loading_files.json',
-                      fit: BoxFit.contain,
-                      repeat: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    ).then((_) {
-      dialogOpen = false;
-    });
-
-    try {
-      return await task();
-    } finally {
-      lifecycleListener.dispose();
-      closeDialog();
     }
   }
 

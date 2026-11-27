@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../login_page/token_storage.dart';
 import 'api.dart';
 import 'authenticated_client.dart';
+import 'cloudflare_r2_service.dart';
 
 /// Data class representing a file to be uploaded.
 class UploadFileData {
@@ -15,15 +16,20 @@ class UploadFileData {
   const UploadFileData({required this.fileName, this.bytes, this.filePath});
 }
 
-/// Service for uploading files (single or multiple) to POST /api/uploads/multiple.
+/// Service for uploading files (single or multiple) to Cloudflare R2 (default)
+/// or legacy POST /api/uploads/multiple.
 class DocumentUploadService {
   final http.Client client;
   final bool _isInternalClient;
   final TokenStorage? tokenStorage;
+  final bool useCloudflareR2;
 
-  DocumentUploadService({http.Client? client, this.tokenStorage})
-    : client = client ?? AuthenticatedClient(),
-      _isInternalClient = client == null;
+  DocumentUploadService({
+    http.Client? client,
+    this.tokenStorage,
+    this.useCloudflareR2 = true,
+  }) : client = client ?? AuthenticatedClient(),
+       _isInternalClient = client == null;
 
   /// Closes the underlying HTTP client if it was created internally.
   void close() {
@@ -48,6 +54,41 @@ class DocumentUploadService {
 
     // Limit to 10 files as per API specification
     final targetFiles = files.length > 10 ? files.sublist(0, 10) : files;
+
+    if (useCloudflareR2) {
+      final r2Service = CloudflareR2Service(
+        client: _isInternalClient ? null : client,
+      );
+      final List<String> uploadedUrls = [];
+      try {
+        for (final file in targetFiles) {
+          List<int>? fileBytes = file.bytes;
+          if ((fileBytes == null || fileBytes.isEmpty) &&
+              file.filePath != null &&
+              !kIsWeb) {
+            final ioFile = File(file.filePath!);
+            if (await ioFile.exists()) {
+              fileBytes = await ioFile.readAsBytes();
+            }
+          }
+          if (fileBytes == null || fileBytes.isEmpty) {
+            debugPrint('Skipping ${file.fileName}: No bytes available.');
+            continue;
+          }
+          final url = await r2Service.uploadBytes(
+            fileName: file.fileName,
+            bytes: fileBytes,
+            bookingId: bookingId,
+          );
+          if (url != null && url.isNotEmpty) {
+            uploadedUrls.add(url);
+          }
+        }
+      } finally {
+        r2Service.close();
+      }
+      return uploadedUrls;
+    }
 
     try {
       final uri = Uri.parse(ApiConfig.uploads);
