@@ -7,8 +7,10 @@ import '../core/widgets/circular_back_button.dart';
 import '../core/widgets/document_preview_upload_page.dart';
 import '../core/slide_up_route.dart';
 import '../core/theme.dart';
+import '../login_page/token_storage.dart';
 import '../report_activity/activity/activity_model.dart';
 import '../report_activity/activity/booking_history_page.dart';
+import '../settings/settings_model.dart';
 import '../update_status/branch_manager/branch_manager_update_status_view.dart';
 import '../update_status/coordinators/coordinator_update_status_view.dart';
 import '../update_status/status_update_result.dart';
@@ -26,6 +28,7 @@ export 'widgets/edit_customer_view.dart';
 class CustomerDetailsView extends StatefulWidget {
   final CustomerDetailsModel customer;
   final bool isCoordinator;
+  final bool isDealer;
   final CustomerDetailsViewModel? viewModel;
   final bool? autoFetch;
 
@@ -35,6 +38,7 @@ class CustomerDetailsView extends StatefulWidget {
     this.viewModel,
     this.autoFetch,
     bool? isCoordinator,
+    this.isDealer = false,
   }) : isCoordinator = isCoordinator ?? false;
 
   @override
@@ -43,16 +47,35 @@ class CustomerDetailsView extends StatefulWidget {
 
 class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   late final CustomerDetailsViewModel _viewModel;
+  late bool _isDealer;
 
   @override
   void initState() {
     super.initState();
+    _isDealer = widget.isDealer;
     _viewModel =
         widget.viewModel ?? CustomerDetailsViewModel(customer: widget.customer);
+    if (!_isDealer) {
+      _loadDealerRole();
+    }
     if (widget.autoFetch == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _fetchLatestDetails();
       });
+    }
+  }
+
+  Future<void> _loadDealerRole() async {
+    if (TokenStorage.isTestEnvironment) return;
+    try {
+      final user = await UserProfileData.loadUser();
+      if (mounted && user != null && user.isDealer) {
+        setState(() {
+          _isDealer = true;
+        });
+      }
+    } catch (_) {
+      // Ignore storage lookup errors in tests or uninitialized environments.
     }
   }
 
@@ -782,10 +805,12 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           // 1. Unified Contact Info Section (Name, Address, Phone number, Status, Note)
                           CustomerHeaderCard(customer: customer),
 
-                          const SizedBox(height: 16),
+                          if (!_isDealer) ...[
+                            const SizedBox(height: 16),
 
-                          // 2. Full-width Update Status Button opens the Update Status Page
-                          UpdateStatusButton(onTap: _openUpdateStatusPage),
+                            // 2. Full-width Update Status Button opens the Update Status Page
+                            UpdateStatusButton(onTap: _openUpdateStatusPage),
+                          ],
 
                           const SizedBox(height: 16),
 

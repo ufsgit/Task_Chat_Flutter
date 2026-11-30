@@ -419,6 +419,7 @@ class _AddBookingViewState extends State<AddBookingView> {
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
               // 4. District Selector Card (for Coordinator role)
               if (_isCoordinator) ...[
                 ListenableBuilder(
@@ -464,7 +465,6 @@ class _AddBookingViewState extends State<AddBookingView> {
                 ),
                 const SizedBox(height: 14),
               ],
-              const SizedBox(height: 14),
 
               // 5. Area Selector Card
               AreaSelectorDropdown(viewModel: _viewModel.areaViewModel),

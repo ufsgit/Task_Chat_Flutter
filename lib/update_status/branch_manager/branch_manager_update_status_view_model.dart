@@ -20,6 +20,7 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
   bool _isSaving = false;
   bool _isLoadingChips = false;
   bool _isUploadingDocument = false;
+  bool _hasStatusError = false;
   String? _errorMessage;
   late List<String> _documents;
   List<StatusChipModel> _statusChips = [];
@@ -41,22 +42,13 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
         customer.status.toLowerCase() == 'scheduled' ||
         customer.status.toLowerCase() == 'completed';
 
-    _selectedStatus = customer.status;
-
-    if (!_hasBeenScheduled && _selectedStatus.toLowerCase() == 'completed') {
-      _selectedStatus = 'New';
-    } else if (_hasBeenScheduled && _selectedStatus.toLowerCase() == 'new') {
-      _selectedStatus = 'Scheduled';
-    }
+    _selectedStatus = '';
 
     _notesController = TextEditingController();
     _scheduleDate =
         (customer.scheduleDate != null && customer.scheduleDate!.isNotEmpty)
         ? customer.scheduleDate!
         : formatCurrentDate();
-    if (_selectedStatus.toLowerCase() == 'completed') {
-      _scheduleDate = formatCurrentDate();
-    }
     _documents = List<String>.from(customer.documents);
   }
 
@@ -68,6 +60,7 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   bool get isLoadingChips => _isLoadingChips;
   bool get isUploadingDocument => _isUploadingDocument;
+  bool get hasStatusError => _hasStatusError;
   String? get errorMessage => _errorMessage;
   List<String> get documents => _documents;
   List<StatusChipModel> get statusChips {
@@ -100,22 +93,6 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
       final chips = await _logic.fetchStatusChips();
       if (chips.isNotEmpty) {
         _statusChips = chips;
-
-        // Ensure selectedStatus uses chip.label for display
-        final matchingChip = statusChips
-            .where(
-              (c) =>
-                  c.label.toLowerCase().trim() ==
-                      _selectedStatus.toLowerCase().trim() ||
-                  c.code.toLowerCase().trim() ==
-                      _selectedStatus.toLowerCase().trim(),
-            )
-            .firstOrNull;
-        if (matchingChip != null) {
-          _selectedStatus = matchingChip.label;
-        } else if (statusChips.isNotEmpty) {
-          _selectedStatus = statusChips.first.label;
-        }
       }
     } catch (_) {
       // Ignored
@@ -152,6 +129,7 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
   bool get showSchedule => visibility.showSchedule;
 
   void setStatus(String status) {
+    _hasStatusError = false;
     final matchingChip = statusChips
         .where(
           (c) =>
@@ -185,6 +163,16 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
       _errorMessage = 'No status available from server';
       if (context.mounted) {
         AppNotification.showError(context, _errorMessage!);
+      }
+      notifyListeners();
+      return false;
+    }
+
+    if (_selectedStatus.trim().isEmpty) {
+      _hasStatusError = true;
+      _errorMessage = 'Select status';
+      if (context.mounted) {
+        AppNotification.showError(context, 'Select status');
       }
       notifyListeners();
       return false;

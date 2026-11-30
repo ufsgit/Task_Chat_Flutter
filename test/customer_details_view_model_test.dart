@@ -412,6 +412,10 @@ void main() {
       await tester.tap(updateStatusFinder);
       await tester.pumpAndSettle();
 
+      // Select a status before saving
+      await tester.tap(find.text('Scheduled'));
+      await tester.pumpAndSettle();
+
       // Tap Save button on UpdateStatusPage
       final saveFinder = find.text('Save');
       await tester.scrollUntilVisible(

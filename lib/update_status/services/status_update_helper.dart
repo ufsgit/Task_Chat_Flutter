@@ -19,10 +19,11 @@ StatusChipModel? findStatusChip(String status, List<StatusChipModel> chips) {
   return null;
 }
 
-/// Resolves whether a status requires/shows the date field based on chip flags or fallback.
+/// Resolves whether a status requires/shows the date field based on `isDate` from /api/status.
 bool isDateRequiredForStatus(String status, {StatusChipModel? chip}) {
+  if (status.trim().isEmpty) return false;
   if (chip != null) {
-    return chip.isFollowUp || chip.isDate;
+    return chip.isDate;
   }
   final lower = status.toLowerCase().trim();
   return lower != 'cancelled' && lower != 'completed';

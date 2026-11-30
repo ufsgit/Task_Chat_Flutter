@@ -86,6 +86,8 @@ void main() {
       );
 
       final vm = BranchManagerUpdateStatusViewModel(customer: customer);
+      expect(vm.showSchedule, isFalse);
+      vm.setStatus('Scheduled');
       expect(vm.showSchedule, isTrue);
 
       vm.setStatus('Completed');
@@ -94,6 +96,8 @@ void main() {
       vm.dispose();
 
       final coordVm = CoordinatorUpdateStatusViewModel(customer: customer);
+      expect(coordVm.showSchedule, isFalse);
+      coordVm.setStatus('Scheduled');
       expect(coordVm.showSchedule, isTrue);
 
       coordVm.setStatus('Completed');
@@ -123,7 +127,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -136,7 +140,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -155,17 +159,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Schedule'), findsOneWidget);
-
-      await tester.tap(find.text('Cancelled'));
-      await tester.pumpAndSettle();
-
       expect(find.text('Schedule'), findsNothing);
 
       await tester.tap(find.text('Scheduled'));
       await tester.pumpAndSettle();
 
       expect(find.text('Schedule'), findsOneWidget);
+
+      await tester.tap(find.text('Cancelled'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Schedule'), findsNothing);
     },
   );
 
@@ -210,7 +214,7 @@ void main() {
         return http.Response(
           jsonEncode({
             'data': [
-              {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+              {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
               {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
               {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
             ],
@@ -247,6 +251,10 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // Select status before saving
+    await tester.tap(find.text('Scheduled'));
     await tester.pumpAndSettle();
 
     // Enter notes
@@ -311,7 +319,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -324,7 +332,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -353,6 +361,10 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+
+      // Select status before saving
+      await tester.tap(find.text('Scheduled'));
       await tester.pumpAndSettle();
 
       // Tap Save button
@@ -393,8 +405,8 @@ void main() {
       final bmViewModel = BranchManagerUpdateStatusViewModel(
         customer: customer,
       );
-      expect(bmViewModel.selectedStatus, 'New');
-      expect(bmViewModel.showSchedule, isTrue);
+      expect(bmViewModel.selectedStatus, '');
+      expect(bmViewModel.showSchedule, isFalse);
       expect(
         bmViewModel.availableOptions,
         isEmpty,
@@ -411,8 +423,8 @@ void main() {
       final coordViewModel = CoordinatorUpdateStatusViewModel(
         customer: customer,
       );
-      expect(coordViewModel.selectedStatus, 'New');
-      expect(coordViewModel.showSchedule, isTrue);
+      expect(coordViewModel.selectedStatus, '');
+      expect(coordViewModel.showSchedule, isFalse);
       expect(
         coordViewModel.availableOptions,
         isEmpty,
@@ -533,7 +545,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -686,7 +698,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],
@@ -746,6 +758,10 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Calicut Branch Head').last);
+      await tester.pumpAndSettle();
+
+      // Select status before saving
+      await tester.tap(find.text('Scheduled'));
       await tester.pumpAndSettle();
 
       // Tap Save
@@ -819,7 +835,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+                {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isDate': 1, 'isActive': true, 'sortOrder': 1},
                 {'id': 2, 'code': 'Completed', 'label': 'Completed', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
                 {'id': 3, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 3},
               ],

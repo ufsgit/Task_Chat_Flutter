@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../api/api.dart';
 import '../api/authenticated_client.dart';
-import '../core/theme.dart';
+import '../core/status_color_service.dart';
 import '../login_page/token_storage.dart';
 import 'today_model.dart';
 
@@ -55,28 +55,11 @@ bool updateChatItemInList(
       }
     }
 
-    switch (newStatus.toLowerCase()) {
-      case 'completed':
-        item['tagBgColor'] = AppColors.completedBg;
-        item['tagTextColor'] = AppColors.completedText;
-        item['isPending'] = false;
-        break;
-      case 'new':
-        item['tagBgColor'] = AppColors.newBg;
-        item['tagTextColor'] = AppColors.newText;
-        item['isPending'] = true;
-        break;
-      case 'scheduled':
-        item['tagBgColor'] = const Color(0xFFFEF3C7);
-        item['tagTextColor'] = const Color(0xFFD97706);
-        item['isPending'] = true;
-        break;
-      case 'cancelled':
-        item['tagBgColor'] = AppColors.cancelledBg;
-        item['tagTextColor'] = AppColors.cancelledText;
-        item['isPending'] = false;
-        break;
-    }
+    final badge = StatusColorService.getBadgeColors(newStatus);
+    item['tagBgColor'] = badge.bg;
+    item['tagTextColor'] = badge.text;
+    final lowerStatus = newStatus.toLowerCase().trim();
+    item['isPending'] = lowerStatus != 'completed' && lowerStatus != 'cancelled';
     return true;
   }
   return false;

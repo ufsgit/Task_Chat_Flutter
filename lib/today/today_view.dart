@@ -811,6 +811,7 @@ class _TodayPageState extends State<TodayPage> {
                                                   SlideRightRoute(
                                                     page: CustomerDetailsPage(
                                                       customer: customer,
+                                                      isDealer: widget.isDealer,
                                                     ),
                                                   ),
                                                 );

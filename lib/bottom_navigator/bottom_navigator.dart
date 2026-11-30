@@ -50,10 +50,11 @@ class _BottomNavigatorState extends State<BottomNavigator> {
   bool _isLocalCoordinatorViewModel = false;
   bool _isLocalDashboardViewModel = false;
 
+  bool get _isDealer => widget.user?.isDealer ?? false;
+
   @override
   void initState() {
     super.initState();
-    _selectedIndex = widget.initialIndex;
     if (widget.todayViewModel != null) {
       _todayViewModel = widget.todayViewModel!;
       _isLocalTodayViewModel = false;
@@ -82,20 +83,27 @@ class _BottomNavigatorState extends State<BottomNavigator> {
     final profile = widget.user != null
         ? UserProfileData.fromUserModel(widget.user!)
         : null;
-    _pages = [
-      widget.isCoordinator
-          ? CoordinatorPage(viewModel: _coordinatorViewModel)
-          : TodayPage(
-              viewModel: _todayViewModel,
-              isDealer: widget.user?.isDealer ?? false,
+    final homeTab = widget.isCoordinator
+        ? CoordinatorPage(viewModel: _coordinatorViewModel)
+        : TodayPage(
+            viewModel: _todayViewModel,
+            isDealer: _isDealer,
+          );
+    _pages = _isDealer
+        ? [
+            homeTab,
+            SettingsPage(profile: profile),
+          ]
+        : [
+            homeTab,
+            DashboardPage(
+              onBack: () => _onItemTapped(0),
+              viewModel: _dashboardViewModel,
             ),
-      DashboardPage(
-        onBack: () => _onItemTapped(0),
-        viewModel: _dashboardViewModel,
-      ),
-      const ReportActivity(),
-      SettingsPage(profile: profile),
-    ];
+            const ReportActivity(),
+            SettingsPage(profile: profile),
+          ];
+    _selectedIndex = widget.initialIndex.clamp(0, _pages.length - 1);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -125,7 +133,7 @@ class _BottomNavigatorState extends State<BottomNavigator> {
       } else {
         _todayViewModel.fetchBookings();
       }
-    } else if (index == 1) {
+    } else if (!_isDealer && index == 1) {
       _dashboardViewModel.fetchDashboard();
     }
     setState(() {
@@ -150,6 +158,7 @@ class _BottomNavigatorState extends State<BottomNavigator> {
             child: FloatingBottomBar(
               selectedIndex: _selectedIndex,
               onTap: _onItemTapped,
+              isDealer: _isDealer,
             ),
           ),
         ],
@@ -165,12 +174,14 @@ class FloatingBottomBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTap;
   final Color? backgroundColor;
+  final bool isDealer;
 
   const FloatingBottomBar({
     super.key,
     required this.selectedIndex,
     required this.onTap,
     this.backgroundColor,
+    this.isDealer = false,
   });
 
   @override
@@ -181,15 +192,28 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
   int? _hoveredIndex;
   bool _isDragging = false;
 
+  List<({IconData icon, String label})> get _items => widget.isDealer
+      ? const [
+          (icon: Icons.calendar_today_outlined, label: 'Today'),
+          (icon: Icons.settings, label: 'Settings'),
+        ]
+      : const [
+          (icon: Icons.calendar_today_outlined, label: 'Today'),
+          (icon: Icons.chat_bubble_outline_rounded, label: 'Dashboard'),
+          (icon: Icons.bar_chart_rounded, label: 'Report'),
+          (icon: Icons.settings, label: 'Settings'),
+        ];
+
   int get _activeDisplayIndex => _isDragging
       ? (_hoveredIndex ?? widget.selectedIndex)
       : widget.selectedIndex;
 
   void _handleDragUpdate(Offset localPosition, double totalWidth) {
     if (totalWidth <= 0) return;
-    final slotWidth = totalWidth / 4;
+    final itemCount = _items.length;
+    final slotWidth = totalWidth / itemCount;
     final targetIndex = (localPosition.dx / slotWidth)
-        .clamp(0.0, 3.999)
+        .clamp(0.0, itemCount - 0.001)
         .floor();
 
     if (targetIndex != _hoveredIndex) {
@@ -273,8 +297,10 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final items = _items;
+              final itemCount = items.length;
               final totalWidth = constraints.maxWidth;
-              final slotWidth = totalWidth / 4;
+              final slotWidth = totalWidth / itemCount;
 
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -292,7 +318,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
                 onHorizontalDragCancel: _handleDragEnd,
                 onTapUp: (details) {
                   final index = (details.localPosition.dx / slotWidth)
-                      .clamp(0.0, 3.999)
+                      .clamp(0.0, itemCount - 0.001)
                       .floor();
                   _handleTapItem(index);
                 },
@@ -318,42 +344,16 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
                     // Items layer: Icon on top, Label underneath
                     Row(
                       children: [
-                        Expanded(
-                          child: Center(
-                            child: _buildNavItem(
-                              index: 0,
-                              icon: Icons.calendar_today_outlined,
-                              label: "Today",
+                        for (var i = 0; i < items.length; i++)
+                          Expanded(
+                            child: Center(
+                              child: _buildNavItem(
+                                index: i,
+                                icon: items[i].icon,
+                                label: items[i].label,
+                              ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: _buildNavItem(
-                              index: 1,
-                              icon: Icons.chat_bubble_outline_rounded,
-                              label: 'Dashboard',
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: _buildNavItem(
-                              index: 2,
-                              icon: Icons.bar_chart_rounded,
-                              label: 'Report',
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: _buildNavItem(
-                              index: 3,
-                              icon: Icons.settings,
-                              label: 'Settings',
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ],

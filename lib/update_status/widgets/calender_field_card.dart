@@ -114,6 +114,12 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
     return '$m/$d/${date.year}';
   }
 
+  String _formatDisplayDate(DateTime date) {
+    final d = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    return '$d/$m/${date.year}';
+  }
+
   String _formatSubtitle(DateTime date) {
     final dayName = _weekdays[date.weekday - 1];
     final monthShort = _monthsShort[date.month - 1];
@@ -247,7 +253,7 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    _formatDate(_confirmedDate),
+                    _formatDisplayDate(_confirmedDate),
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,

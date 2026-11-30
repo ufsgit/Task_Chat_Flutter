@@ -19,8 +19,8 @@ void main() {
       ),
     );
 
-    // Expand the calendar card by tapping the date container
-    await tester.tap(find.text('10/24/2024'));
+    // Expand the calendar card by tapping the date container (DD/MM/YYYY UI display)
+    await tester.tap(find.text('24/10/2024'));
     await tester.pumpAndSettle();
 
     // Verify current month and year button

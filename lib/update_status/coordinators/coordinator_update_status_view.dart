@@ -193,6 +193,7 @@ class _CoordinatorUpdateStatusViewState
                     chips: _viewModel.statusChips,
                     options: _viewModel.availableOptions,
                     isLoading: _viewModel.isLoadingChips,
+                    hasError: _viewModel.hasStatusError,
                     onStatusSelected: _viewModel.setStatus,
                   ),
 

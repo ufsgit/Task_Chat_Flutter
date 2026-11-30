@@ -518,11 +518,7 @@ class _DocumentPreviewUploadPageState extends State<DocumentPreviewUploadPage> {
               fit: BoxFit.contain,
               loadingBuilder: (_, child, progress) {
                 if (progress == null) return child;
-                return const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.whatsappGreen,
-                  ),
-                );
+                return _ImageLoadingShimmer(isDark: isDark);
               },
               errorBuilder: (_, _, _) => _buildPlaceholderFallback(
                 isDark: isDark,
@@ -643,6 +639,61 @@ class _DocumentPreviewUploadPageState extends State<DocumentPreviewUploadPage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ImageLoadingShimmer extends StatefulWidget {
+  final bool isDark;
+
+  const _ImageLoadingShimmer({required this.isDark});
+
+  @override
+  State<_ImageLoadingShimmer> createState() => _ImageLoadingShimmerState();
+}
+
+class _ImageLoadingShimmerState extends State<_ImageLoadingShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor =
+        widget.isDark ? const Color(0xFF252629) : const Color(0xFFE2E8F0);
+    final highlightColor =
+        widget.isDark ? const Color(0xFF35373B) : const Color(0xFFF8FAFC);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final slide = -1.5 + 3.0 * _controller.value;
+        return Container(
+          width: double.infinity,
+          height: 380,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(slide - 0.6, 0),
+              end: Alignment(slide + 0.6, 0),
+              colors: [baseColor, highlightColor, baseColor],
+            ),
+          ),
+        );
+      },
     );
   }
 }

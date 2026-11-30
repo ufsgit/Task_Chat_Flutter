@@ -7,6 +7,7 @@ import 'package:task_chat/api/api.dart';
 import 'package:task_chat/customer_details/customer_details_model.dart';
 import 'package:task_chat/login_page/token_storage.dart';
 import 'package:task_chat/update_status/branch_manager/branch_manager_update_status_logic.dart';
+import 'package:task_chat/update_status/branch_manager/branch_manager_update_status_view.dart';
 import 'package:task_chat/update_status/branch_manager/branch_manager_update_status_view_model.dart';
 import 'package:task_chat/update_status/coordinators/coordinator_update_status_view_model.dart';
 import 'package:task_chat/update_status/models/status_chip_model.dart';
@@ -440,10 +441,11 @@ void main() {
     expect(newChip.isFollowUp, isTrue);
     expect(newChip.isDate, isFalse);
 
-    // isFollowUp == 1 shows schedule date picker
+    // isDate == 0 hides schedule date picker even if isFollowUp == 1
     vm.setStatus('New');
-    expect(vm.showSchedule, isTrue);
+    expect(vm.showSchedule, isFalse);
 
+    // isDate == 1 shows schedule date picker
     vm.setStatus('Scheduled');
     expect(vm.showSchedule, isTrue);
 
@@ -519,6 +521,134 @@ void main() {
 
     expect(statusOk, isTrue);
     expect(docsResult, isFalse);
+  });
+
+  testWidgets('UpdateStatusPage has no default status and highlights border with banner on Save', (tester) async {
+    final mockClient = MockClient((request) async {
+      if (request.method == 'GET' && request.url.path.endsWith('/api/status')) {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 1, 'code': 'Scheduled', 'label': 'Scheduled', 'isFollowUp': true, 'isActive': true, 'sortOrder': 1},
+              {'id': 2, 'code': 'Cancelled', 'label': 'Cancelled', 'isFollowUp': false, 'isActive': true, 'sortOrder': 2},
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{}', 200);
+    });
+
+    const customer = CustomerDetailsData(
+      id: '11',
+      name: 'No Default Status',
+      inquiry: 'Door',
+      status: 'New',
+      phoneNumber: '9999999999',
+      addressLine1: 'Kochi',
+      addressLine2: 'Kerala',
+      notes: '',
+    );
+
+    final vm = BranchManagerUpdateStatusViewModel(
+      customer: customer,
+      client: mockClient,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BranchManagerUpdateStatusView(
+          customer: customer,
+          viewModel: vm,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(vm.selectedStatus, isEmpty);
+    expect(vm.hasStatusError, isFalse);
+
+    final saveBtn = find.widgetWithText(ElevatedButton, 'Save');
+    await tester.ensureVisible(saveBtn);
+    await tester.tap(saveBtn);
+    await tester.pump();
+
+    expect(find.text('Select status'), findsAtLeastNWidgets(1));
+    expect(vm.hasStatusError, isTrue);
+    expect(
+      find.byKey(const Key('status_section_error_underline')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Scheduled'));
+    await tester.pump();
+
+    expect(vm.selectedStatus, 'Scheduled');
+    expect(vm.hasStatusError, isFalse);
+    expect(
+      find.byKey(const Key('status_section_error_underline')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('StatusSelectorChips becomes horizontally scrollable with 3.5 visible when more than 3 statuses', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    String? tapped;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StatusSelectorChips(
+              selectedStatus: '',
+              onStatusSelected: (val) => tapped = val,
+              options: const [
+                'New',
+                'Scheduled',
+                'Follow Up',
+                'Completed',
+                'Cancelled',
+                'On Hold',
+              ],
+              isLoading: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const Key('status_chips_horizontal_scroll')), findsOneWidget);
+
+    // 400 - 32 = 368px available -> 368 / 3.5 = ~105.14px per chip slot
+    final firstChipBox = tester.getSize(
+      find.ancestor(
+        of: find.text('New'),
+        matching: find.byType(SizedBox),
+      ).first,
+    );
+    expect(firstChipBox.width, closeTo(368.0 / 3.5, 0.5));
+
+    // Scroll horizontally to tap the 6th status
+    await tester.scrollUntilVisible(
+      find.text('On Hold'),
+      100,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('status_chips_horizontal_scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('On Hold'));
+    expect(tapped, 'On Hold');
   });
 }
 

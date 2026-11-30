@@ -92,6 +92,36 @@ void main() {
     expect(find.text('Log out'), findsOneWidget);
   });
 
+  testWidgets('BottomNavigator hides Dashboard and Report tabs for dealer user',
+      (WidgetTester tester) async {
+    const dealerUser = UserModel(
+      id: 10,
+      username: 'dealer_user',
+      roleId: 4,
+      role: 'dealer',
+      name: 'Dealer One',
+      email: 'dealer@example.com',
+      phone: '+91 90000 00000',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: BottomNavigator(user: dealerUser),
+      ),
+    );
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Dashboard'), findsNothing);
+    expect(find.text('Report'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Dealer One'), findsOneWidget);
+  });
+
   test('UserProfileData saves, loads, and clears from SharedPreferences',
       () async {
     await UserProfileData.save(testUser);

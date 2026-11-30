@@ -109,4 +109,25 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'CustomerDetailsView hides Update Status button for dealer login',
+    (WidgetTester tester) async {
+      final vm = CustomerDetailsViewModel(customer: customer);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CustomerDetailsView(
+            customer: customer,
+            viewModel: vm,
+            isDealer: true,
+          ),
+        ),
+      );
+
+      expect(find.byType(CustomerHeaderCard), findsOneWidget);
+      expect(find.byType(UpdateStatusButton), findsNothing);
+      expect(find.byType(CustomerDocumentsCard), findsOneWidget);
+    },
+  );
 }
