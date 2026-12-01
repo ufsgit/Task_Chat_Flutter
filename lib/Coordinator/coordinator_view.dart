@@ -565,6 +565,9 @@ class _CoordinatorViewState extends State<CoordinatorView> {
                                               item['branchManager'] ??
                                               item['role'] ??
                                               'Branch Manager',
+                                          extraBadgeBgColor:
+                                              AppColors.cancelledBg,
+                                          extraBadgeTextColor: Colors.black,
                                           onTap: () async {
                                             final booking =
                                                 item['booking']
