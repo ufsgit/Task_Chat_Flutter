@@ -486,7 +486,7 @@ void main() {
     expect(find.text('No status available from server'), findsOneWidget);
   });
 
-  test('submitStatusUpdate succeeds independently when document PUT fails', () async {
+  test('submitStatusUpdate returns false when document PUT fails', () async {
     final mockClient = MockClient((request) async {
       if (request.method == 'POST' && request.url.path.endsWith('/api/status')) {
         return http.Response(jsonEncode({'success': true}), 200);
@@ -519,7 +519,7 @@ void main() {
       onDocumentsSyncResult: (ok) => docsResult = ok,
     );
 
-    expect(statusOk, isTrue);
+    expect(statusOk, isFalse);
     expect(docsResult, isFalse);
   });
 

@@ -224,5 +224,25 @@ void main() {
       );
       expect(vm.errorMessage, 'Connection failed. Please check your network.');
     });
+
+    test('200 OK login without a token fails instead of saving empty session',
+        () async {
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'user': {'id': 4, 'username': 'branch_ekm', 'roleId': 3},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      final vm = LoginViewModel(client: mockClient);
+      final result = await vm.login(username: 'branch_ekm', password: 'pw');
+
+      expect(result.isSuccess, isFalse);
+      expect(result.errorMessage, 'Invalid server response. Please try again.');
+      expect(vm.isLoading, isFalse);
+    });
   });
 }

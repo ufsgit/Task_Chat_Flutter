@@ -359,13 +359,6 @@ class CoordinatorViewModel extends ChangeNotifier {
     }).toList();
   }
 
-  static const Map<String, int> statusNameToId = {
-    'new': 1,
-    'scheduled': 2,
-    'completed': 3,
-    'cancelled': 4,
-  };
-
   /// Builds query parameters for GET /api/bookings based on active filters and page.
   Map<String, String> buildQueryParameters({int page = 1, String? limit}) {
     final effectiveLimit = limit ?? (hasActiveFilters ? '20' : _limit);
@@ -377,7 +370,8 @@ class CoordinatorViewModel extends ChangeNotifier {
     if (_selectedStatusFilter.isNotEmpty &&
         _selectedStatusFilter.toLowerCase() != 'all') {
       params['status'] = _selectedStatusFilter;
-      final statusId = statusNameToId[_selectedStatusFilter.toLowerCase()];
+      final statusId =
+          TodayViewModel.statusNameToId[_selectedStatusFilter.toLowerCase()];
       if (statusId != null) {
         params['statusId'] = statusId.toString();
       }

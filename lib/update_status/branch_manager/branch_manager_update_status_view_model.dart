@@ -212,15 +212,7 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
             status: _selectedStatus,
             customerName: customer.name,
           );
-          if (documentsSyncOk == false) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Failed to save documents on server'),
-                backgroundColor: Color(0xFFDC2626),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          } else if (documentsSyncOk == true) {
+          if (documentsSyncOk == true) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Documents updated successfully'),
@@ -233,7 +225,9 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
         notifyListeners();
         return true;
       } else {
-        _errorMessage = 'Failed to update status on server';
+        _errorMessage = documentsSyncOk == false
+            ? 'Failed to save documents on server'
+            : 'Failed to update status on server';
         if (context.mounted) {
           AppNotification.showError(context, _errorMessage!);
         }

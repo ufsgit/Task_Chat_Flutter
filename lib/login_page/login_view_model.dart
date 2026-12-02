@@ -75,14 +75,20 @@ class LoginViewModel extends ChangeNotifier {
             data['token']?.toString() ??
             data['access_token']?.toString();
 
-        await _tokenStorage.savetoken(token ?? "");
+        if (token == null || token.trim().isEmpty) {
+          const msg = 'Invalid server response. Please try again.';
+          _errorMessage = msg;
+          _isLoading = false;
+          notifyListeners();
+          return LoginResult.failure(msg);
+        }
+
+        await _tokenStorage.savetoken(token);
 
         // Step 2: Immediately register device FCM token with backend
-        if (token != null && token.isNotEmpty) {
-          unawaited(
-            NotificationService.registerDeviceWithBackend(jwtToken: token),
-          );
-        }
+        unawaited(
+          NotificationService.registerDeviceWithBackend(jwtToken: token),
+        );
 
         final userMap = data['user'] is Map<String, dynamic>
             ? data['user'] as Map<String, dynamic>

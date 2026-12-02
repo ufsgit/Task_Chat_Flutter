@@ -1,12 +1,9 @@
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import '../../api/document_upload_service.dart';
 import '../../core/theme.dart';
-import '../../core/widgets/document_preview_upload_page.dart';
 import '../../customer_details/customer_details_model.dart';
 import '../../login_page/token_storage.dart';
+import '../services/status_update_helper.dart';
 import '../status_update_result.dart';
 import '../widgets/attach_documents_card.dart';
 import '../widgets/branch_manager_field_card.dart';
@@ -87,71 +84,16 @@ class _CoordinatorUpdateStatusViewState
     }
   }
 
-  Future<void> _handlePickDocuments() async {
-    try {
-      final files = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'docx', 'doc', 'png', 'jpg', 'jpeg'],
-      );
+  Future<void> _handlePickDocuments() => pickAndUploadStatusDocuments(
+    context: context,
+    bookingId: widget.customer.id,
+    onUploaded: _viewModel.addDocument,
+    client: widget.client,
+    tokenStorage: widget.tokenStorage,
+  );
 
-      if (files.isNotEmpty && mounted) {
-        final uploadService = DocumentUploadService(
-          client: widget.client,
-          tokenStorage: widget.tokenStorage,
-        );
-
-        for (final file in files) {
-          if (!mounted) break;
-
-          List<int>? bytes;
-          try {
-            bytes = await file.readAsBytes();
-          } catch (_) {}
-
-          if (!mounted) break;
-
-          final uploadedUrl = await Navigator.of(context).push<String>(
-            MaterialPageRoute(
-              builder: (context) => DocumentPreviewUploadPage(
-                fileName: file.name,
-                filePath: file.path,
-                fileBytes: bytes != null ? Uint8List.fromList(bytes) : null,
-                uploadService: uploadService,
-                bookingId: widget.customer.id,
-              ),
-            ),
-          );
-
-          if (!mounted) break;
-
-          if (uploadedUrl != null) {
-            _viewModel.addDocument(uploadedUrl);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Document "${file.name}" uploaded successfully'),
-                backgroundColor: AppColors.primaryGreen,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('FilePicker error: $e');
-    }
-  }
-
-  Future<void> _handlePreviewDocument(String doc) async {
-    final fileName = doc.split('/').last.isNotEmpty ? doc.split('/').last : doc;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => DocumentPreviewUploadPage(
-          fileName: fileName,
-          fileUrl: doc,
-        ),
-      ),
-    );
-  }
+  Future<void> _handlePreviewDocument(String doc) =>
+      previewStatusDocument(context, doc);
 
   @override
   Widget build(BuildContext context) {

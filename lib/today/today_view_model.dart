@@ -109,7 +109,7 @@ class TodayViewModel extends ChangeNotifier {
   bool _isDisposed = false;
   bool get isDisposed => _isDisposed;
 
-  static final List<VoidCallback> _onResetCallbacks = [];
+  static final Set<VoidCallback> _onResetCallbacks = {};
   static void registerOnReset(VoidCallback callback) =>
       _onResetCallbacks.add(callback);
   static void unregisterOnReset(VoidCallback callback) =>

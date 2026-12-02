@@ -470,7 +470,7 @@ class _AddBookingViewState extends State<AddBookingView> {
               AreaSelectorDropdown(viewModel: _viewModel.areaViewModel),
               const SizedBox(height: 14),
 
-              // 5b. Location Link Card (Manual link, Current Location, or Map Picker)
+              // 5b. Location Link Card (Manual link, Current Location, or MapR Picker)
               LocationLinkCard(controller: _mapLinkController),
               const SizedBox(height: 14),
 
