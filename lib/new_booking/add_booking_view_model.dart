@@ -92,6 +92,10 @@ class AddBookingViewModel extends ChangeNotifier {
 
   /// Sends the booking data to POST ApiConfig.bookings.
   Future<SaveBookingResult> saveBooking(LeadFormData formData) async {
+    if (_isSubmitting) {
+      return const SaveBookingResult.failure('Submission already in progress');
+    }
+
     final validationError = validate(formData);
     if (validationError != null) {
       _errorMessage = validationError;

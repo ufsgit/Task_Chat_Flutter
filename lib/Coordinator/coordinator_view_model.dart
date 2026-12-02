@@ -84,6 +84,7 @@ class CoordinatorViewModel extends ChangeNotifier {
   };
 
   int _selectedFilterIndex = 0; // Default to 'All'
+  int _fetchGeneration = 0;
   String _selectedStatusFilter = 'All';
   String _selectedManagerFilter = 'All';
   String? _dateFrom;
@@ -422,6 +423,7 @@ class CoordinatorViewModel extends ChangeNotifier {
   /// Fetches bookings from the backend API for Coordinator.
   Future<void> fetchBookings() async {
     if (_isLoading) return;
+    final requestGen = ++_fetchGeneration;
     _isLoading = true;
     _isLoadingMore = false;
     _currentPage = 1;
@@ -431,6 +433,7 @@ class CoordinatorViewModel extends ChangeNotifier {
 
     try {
       final headers = await (tokenStorage ?? TokenStorage()).authHeaders();
+      if (requestGen != _fetchGeneration) return;
 
       final baseUri = Uri.parse(ApiConfig.bookings);
       final uri = baseUri.replace(
@@ -441,6 +444,7 @@ class CoordinatorViewModel extends ChangeNotifier {
       final response = TokenStorage.isTestEnvironment
           ? await future
           : await future.timeout(const Duration(seconds: 10));
+      if (requestGen != _fetchGeneration) return;
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = json.decode(response.body);
@@ -505,10 +509,13 @@ class CoordinatorViewModel extends ChangeNotifier {
         _errorMessage = 'Failed to load bookings (${response.statusCode})';
       }
     } catch (e) {
+      if (requestGen != _fetchGeneration) return;
       _errorMessage = 'Connection error';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestGen == _fetchGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

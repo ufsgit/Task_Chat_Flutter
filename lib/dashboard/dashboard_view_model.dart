@@ -10,6 +10,7 @@ class DashboardViewModel extends ChangeNotifier {
   final bool _isInternalClient;
 
   bool _isLoading = false;
+  int _fetchGeneration = 0;
   String? _errorMessage;
   DashboardPeriod _selectedPeriod = DashboardPeriod.allTime;
   DateTimeRange? _customDateRange;
@@ -108,6 +109,7 @@ class DashboardViewModel extends ChangeNotifier {
     bool force = false,
   }) async {
     if (_isLoading && !force) return;
+    final requestGen = ++_fetchGeneration;
     final targetPeriod = period ?? _selectedPeriod;
     _selectedPeriod = targetPeriod;
     _isLoading = true;
@@ -130,13 +132,17 @@ class DashboardViewModel extends ChangeNotifier {
         dateFrom: effectiveFrom,
         dateTo: effectiveTo,
       );
+      if (requestGen != _fetchGeneration) return;
       _dashboardData = result;
       _errorMessage = null;
     } catch (e) {
+      if (requestGen != _fetchGeneration) return;
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestGen == _fetchGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

@@ -125,12 +125,13 @@ class _BookingHistoryPageState extends State<BookingHistoryPage> {
       _isLoading = true;
     });
 
+    ActivityViewModel? internalVm;
     try {
       final vm = widget.viewModel ??
-          ActivityViewModel(
+          (internalVm = ActivityViewModel(
             client: widget.client,
             tokenStorage: widget.tokenStorage,
-          );
+          ));
       final rawList = await vm.fetchHistoryByBookingId(bookingId);
 
       if (rawList != null && mounted) {
@@ -152,6 +153,7 @@ class _BookingHistoryPageState extends State<BookingHistoryPage> {
       debugPrint('<<< [BookingHistoryPage] _fetchHistory error: $e');
       debugPrint('$stack');
     } finally {
+      internalVm?.dispose();
       if (mounted) {
         setState(() {
           _isLoading = false;
