@@ -185,11 +185,11 @@ class _SettingsViewState extends State<SettingsView> {
       } else if (version.isNotEmpty) {
         _cachedVersion = version;
       } else {
-        _cachedVersion = '1.0.0+1';
+        _cachedVersion = '1.0.2';
       }
       return _cachedVersion!;
     } catch (_) {
-      return '1.0.0+1';
+      return '1.0.2';
     }
   }
 
@@ -400,7 +400,7 @@ class _SettingsViewState extends State<SettingsView> {
                           future: _getAppVersion(),
                           builder: (context, snapshot) {
                             final versionText =
-                                snapshot.data ?? _cachedVersion ?? '1.0.0+1';
+                                snapshot.data ?? _cachedVersion ?? '1.0.1+2';
                             return Text(
                               versionText,
                               style: TextStyle(
