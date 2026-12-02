@@ -86,6 +86,9 @@ class CoordinatorViewModel extends ChangeNotifier {
   int _selectedFilterIndex = 0; // Default to 'All'
   String _selectedStatusFilter = 'All';
   String _selectedManagerFilter = 'All';
+  String? _dateFrom;
+  String? _dateTo;
+  String? _isFollowUp;
 
   final Duration debounceDuration;
 
@@ -144,6 +147,8 @@ class CoordinatorViewModel extends ChangeNotifier {
   List<String> get filters => coordinatorQuickFilters;
   String get selectedStatusFilter => _selectedStatusFilter;
   String get selectedManagerFilter => _selectedManagerFilter;
+  String? get dateFrom => _dateFrom;
+  String? get dateTo => _dateTo;
   List<String> get statusOptions => coordinatorStatusOptions;
 
   List<String> get branchManagerOptions {
@@ -300,7 +305,10 @@ class CoordinatorViewModel extends ChangeNotifier {
   }
 
   bool get hasActiveFilters =>
-      _selectedStatusFilter != 'All' || _selectedManagerFilter != 'All';
+      _selectedStatusFilter != 'All' ||
+      _selectedManagerFilter != 'All' ||
+      (_dateFrom != null && _dateFrom!.trim().isNotEmpty) ||
+      (_dateTo != null && _dateTo!.trim().isNotEmpty);
 
   /// Evaluates and returns the filtered coordinator chat items.
   List<Map<String, dynamic>> get filteredChatItems {
@@ -396,6 +404,16 @@ class CoordinatorViewModel extends ChangeNotifier {
         params['branchHeadId'] = branchHeadId.toString();
         params['branch_head_id'] = branchHeadId.toString();
       }
+    }
+
+    if (_dateFrom != null && _dateFrom!.trim().isNotEmpty) {
+      params['dateFrom'] = _dateFrom!.trim();
+    }
+    if (_dateTo != null && _dateTo!.trim().isNotEmpty) {
+      params['dateTo'] = _dateTo!.trim();
+    }
+    if (_isFollowUp != null && _isFollowUp!.trim().isNotEmpty) {
+      params['isFollowUp'] = _isFollowUp!.trim();
     }
 
     return params;
@@ -674,9 +692,49 @@ class CoordinatorViewModel extends ChangeNotifier {
     unawaited(fetchBookings());
   }
 
+  void applyDashboardFilter({
+    required String status,
+    String? dateFrom,
+    String? dateTo,
+    String? isFollowUp,
+  }) {
+    _selectedStatusFilter = status;
+    _dateFrom = dateFrom;
+    _dateTo = dateTo;
+    _isFollowUp = isFollowUp;
+    _limit = (status.toLowerCase().trim() != 'all' || hasActiveFilters)
+        ? '20'
+        : '10';
+    _currentPage = 1;
+    _hasMore = true;
+    _items.clear();
+    _bookings.clear();
+    _isLoading = false;
+    notifyListeners();
+    unawaited(fetchBookings());
+  }
+
+  void clearDateRange() {
+    if (_dateFrom != null || _dateTo != null) {
+      _dateFrom = null;
+      _dateTo = null;
+      _limit = hasActiveFilters ? '20' : '10';
+      _currentPage = 1;
+      _hasMore = true;
+      _items.clear();
+      _bookings.clear();
+      _isLoading = false;
+      notifyListeners();
+      unawaited(fetchBookings());
+    }
+  }
+
   void resetFilters() {
     _selectedStatusFilter = 'All';
     _selectedManagerFilter = 'All';
+    _dateFrom = null;
+    _dateTo = null;
+    _isFollowUp = null;
     _limit = '10';
     _currentPage = 1;
     _hasMore = true;

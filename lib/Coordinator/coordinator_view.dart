@@ -429,6 +429,20 @@ class _CoordinatorViewState extends State<CoordinatorView> {
                                             ),
                                             const SizedBox(width: 8),
                                           ],
+                                          if ((_viewModel.dateFrom != null &&
+                                                  _viewModel
+                                                      .dateFrom!.isNotEmpty) ||
+                                              (_viewModel.dateTo != null &&
+                                                  _viewModel
+                                                      .dateTo!.isNotEmpty)) ...[
+                                            _buildActiveFilterChip(
+                                              label:
+                                                  'Date: ${formatDateToDayMonthYear(_viewModel.dateFrom)} - ${formatDateToDayMonthYear(_viewModel.dateTo)}',
+                                              onDeleted: () =>
+                                                  _viewModel.clearDateRange(),
+                                            ),
+                                            const SizedBox(width: 8),
+                                          ],
                                         ],
                                       ),
                                     ),

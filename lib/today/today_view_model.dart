@@ -210,6 +210,7 @@ class TodayViewModel extends ChangeNotifier {
   }
 
   int _selectedFilterIndex = 0; // 0: All, 1: Unread, 2: Pending
+  int _fetchGeneration = 0;
   String _selectedStatusFilter = 'All';
   String _searchQuery = '';
   String? _districtId;
@@ -370,8 +371,11 @@ class TodayViewModel extends ChangeNotifier {
     _limit = limit ?? '20';
     _isFollowUp = isFollowUp;
     _hasMore = true;
+    _bookings.clear();
+    _chatItems.clear();
+    _isLoading = true;
     notifyListeners();
-    fetchBookings();
+    fetchBookings(force: true);
   }
 
   void resetFilters() {
@@ -512,6 +516,7 @@ class TodayViewModel extends ChangeNotifier {
     bool force = false,
   }) async {
     if (_isLoading && !force) return;
+    final requestGen = ++_fetchGeneration;
     _isLoading = true;
     _errorMessage = null;
     _currentPage = int.tryParse(_page ?? '1') ?? 1;
@@ -520,6 +525,7 @@ class TodayViewModel extends ChangeNotifier {
 
     try {
       final headers = await (tokenStorage ?? TokenStorage()).authHeaders();
+      if (requestGen != _fetchGeneration) return;
 
       final params = Map<String, String>.from(
         queryParams ?? buildQueryParameters(),
@@ -540,6 +546,7 @@ class TodayViewModel extends ChangeNotifier {
       var response = await _client
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
+      if (requestGen != _fetchGeneration) return;
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = json.decode(response.body);
@@ -589,10 +596,13 @@ class TodayViewModel extends ChangeNotifier {
         _errorMessage = 'Failed to load bookings (${response.statusCode})';
       }
     } catch (e) {
+      if (requestGen != _fetchGeneration) return;
       _errorMessage = 'Connection error';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestGen == _fetchGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

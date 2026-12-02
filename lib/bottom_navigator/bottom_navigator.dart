@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../dashboard/dashboard_model.dart';
 import '../dashboard/dashboard_view.dart';
 import '../dashboard/dashboard_view_model.dart';
 import '../report_activity/main/report_activity.dart';
@@ -98,6 +99,7 @@ class _BottomNavigatorState extends State<BottomNavigator> {
             homeTab,
             DashboardPage(
               onBack: () => _onItemTapped(0),
+              onCardTap: _onDashboardCardTapped,
               viewModel: _dashboardViewModel,
             ),
             const ReportActivity(),
@@ -124,6 +126,34 @@ class _BottomNavigatorState extends State<BottomNavigator> {
       _dashboardViewModel.dispose();
     }
     super.dispose();
+  }
+
+  void _onDashboardCardTapped({
+    required String status,
+    required bool isPending,
+    required DashboardPeriod period,
+    DateTimeRange? customDateRange,
+  }) {
+    final range = period.toApiDateRange(customRange: customDateRange);
+    if (widget.isCoordinator) {
+      _coordinatorViewModel.applyDashboardFilter(
+        status: status,
+        dateFrom: range.dateFrom,
+        dateTo: range.dateTo,
+        isFollowUp: isPending ? '1' : null,
+      );
+    } else {
+      _todayViewModel.applyFilters(
+        status: status,
+        dateFrom: range.dateFrom,
+        dateTo: range.dateTo,
+        isFollowUp: isPending ? '1' : null,
+        limit: '20',
+      );
+    }
+    setState(() {
+      _selectedIndex = 0;
+    });
   }
 
   void _onItemTapped(int index) {

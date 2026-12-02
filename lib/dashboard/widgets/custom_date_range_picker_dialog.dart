@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 
 /// Formatter that allows typing only numeric digits and keeps slashes permanent.
-/// As the user types digits, it automatically inserts '/' after MM and DD.
+/// As the user types digits, it automatically inserts '/' after DD and MM.
 /// When deleting over a '/', it cleanly removes the preceding digit.
 class PermanentSlashDateInputFormatter extends TextInputFormatter {
   @override
@@ -151,9 +151,9 @@ class _CustomDateRangePickerDialogState
   }
 
   static String _formatDate(DateTime d) {
-    final m = d.month.toString().padLeft(2, '0');
     final day = d.day.toString().padLeft(2, '0');
-    return '$m/$day/${d.year}';
+    final m = d.month.toString().padLeft(2, '0');
+    return '$day/$m/${d.year}';
   }
 
   DateTime? _parseDate(String str) {
@@ -165,15 +165,9 @@ class _CustomDateRangePickerDialogState
     if (p0 == null || p1 == null || p2 == null) return null;
     if (parts[2].length != 4) return null;
 
-    int month = p0;
-    int day = p1;
+    final day = p0;
+    final month = p1;
     final year = p2;
-
-    // Handle DD/MM/YYYY if day is in first position
-    if (p0 > 12 && p1 <= 12) {
-      day = p0;
-      month = p1;
-    }
 
     if (month < 1 || month > 12) return null;
     if (day < 1 || day > 31) return null;
@@ -211,7 +205,7 @@ class _CustomDateRangePickerDialogState
 
     if (start == null || end == null) {
       setState(() {
-        _errorMessage = 'Please enter valid dates (MM/DD/YYYY)';
+        _errorMessage = 'Please enter valid dates (DD/MM/YYYY)';
       });
       return;
     }
@@ -395,7 +389,7 @@ class _CustomDateRangePickerDialogState
       ),
       decoration: InputDecoration(
         labelText: label,
-        hintText: 'MM/DD/YYYY',
+        hintText: 'DD/MM/YYYY',
         floatingLabelBehavior: FloatingLabelBehavior.always,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 14),

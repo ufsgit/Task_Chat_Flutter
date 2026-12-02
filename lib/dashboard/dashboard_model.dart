@@ -77,6 +77,31 @@ enum DashboardPeriod {
     }
     return DashboardPeriod.currentMonth;
   }
+
+  /// Converts this dashboard period (and optional [customRange]) to `YYYY-MM-DD`
+  /// query bounds (`dateFrom` / `dateTo`) for `GET /api/bookings`.
+  ({String? dateFrom, String? dateTo}) toApiDateRange({
+    DateTimeRange? customRange,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    String fmt(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    switch (this) {
+      case DashboardPeriod.allTime:
+        return (dateFrom: null, dateTo: null);
+      case DashboardPeriod.currentMonth:
+        final start = DateTime(current.year, current.month, 1);
+        return (dateFrom: fmt(start), dateTo: fmt(current));
+      case DashboardPeriod.last30Days:
+        final start = current.subtract(const Duration(days: 30));
+        return (dateFrom: fmt(start), dateTo: fmt(current));
+      case DashboardPeriod.custom:
+        if (customRange == null) return (dateFrom: null, dateTo: null);
+        return (dateFrom: fmt(customRange.start), dateTo: fmt(customRange.end));
+    }
+  }
 }
 
 /// Time range filters labels.

@@ -11,6 +11,7 @@ import 'package:task_chat/dashboard/widgets/custom_date_range_picker_dialog.dart
 import 'package:task_chat/dashboard/widgets/dashboard_time_filter_bar.dart';
 import 'package:task_chat/dashboard/widgets/metric_stat_card.dart';
 import 'package:task_chat/bottom_navigator/bottom_navigator.dart';
+import 'package:task_chat/today/today_view_model.dart';
 
 void main() {
   group('DashboardPeriod Mapping', () {
@@ -413,6 +414,94 @@ void main() {
       // Dashboard was refreshed again!
       expect(dashboardFetchCount, 3);
     });
+
+    test('DashboardPeriod.toApiDateRange formats currentMonth, last30Days, allTime, and custom', () {
+      final now = DateTime(2026, 12, 2);
+
+      expect(
+        DashboardPeriod.allTime.toApiDateRange(now: now),
+        (dateFrom: null, dateTo: null),
+      );
+      expect(
+        DashboardPeriod.currentMonth.toApiDateRange(now: now),
+        (dateFrom: '2026-12-01', dateTo: '2026-12-02'),
+      );
+      expect(
+        DashboardPeriod.last30Days.toApiDateRange(now: now),
+        (dateFrom: '2026-11-02', dateTo: '2026-12-02'),
+      );
+      expect(
+        DashboardPeriod.custom.toApiDateRange(
+          customRange: DateTimeRange(
+            start: DateTime(2026, 11, 10),
+            end: DateTime(2026, 11, 20),
+          ),
+          now: now,
+        ),
+        (dateFrom: '2026-11-10', dateTo: '2026-11-20'),
+      );
+    });
+
+    testWidgets('tapping a Dashboard metric card carries status and date filter to TodayPage', (tester) async {
+      final capturedBookingQueries = <Map<String, String>>[];
+      final mockClient = MockClient((request) async {
+        if (request.url.path.contains('/api/mobile-dashboard/metrics')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'newBooking': 5,
+                'pending': 3,
+                'completed': 7,
+                'scheduled': 2,
+              },
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/api/bookings')) {
+          capturedBookingQueries.add(request.url.queryParameters);
+          return http.Response(jsonEncode({'data': []}), 200);
+        }
+        return http.Response('{}', 200);
+      });
+
+      final dvm = DashboardViewModel(
+        client: mockClient,
+        initialPeriod: DashboardPeriod.custom,
+        initialDateRange: DateTimeRange(
+          start: DateTime(2026, 11, 1),
+          end: DateTime(2026, 11, 30),
+        ),
+      );
+      final tvm = TodayViewModel(client: mockClient);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BottomNavigator(
+            initialIndex: 1,
+            dashboardViewModel: dvm,
+            todayViewModel: tvm,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      capturedBookingQueries.clear();
+
+      await tester.tap(find.text('Completed'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(tvm.selectedStatusFilter, 'Completed');
+      expect(tvm.dateFrom, '2026-11-01');
+      expect(tvm.dateTo, '2026-11-30');
+      expect(capturedBookingQueries, isNotEmpty);
+      expect(capturedBookingQueries.last['status'], 'Completed');
+      expect(capturedBookingQueries.last['dateFrom'], '2026-11-01');
+      expect(capturedBookingQueries.last['dateTo'], '2026-11-30');
+    });
   });
 
   group('PermanentSlashDateInputFormatter & CustomDateRangePickerDialog', () {
@@ -495,8 +584,8 @@ void main() {
 
       // Verify header matches screenshot: "Oct 6, 2023 – Oct 28, 2026"
       expect(find.text('Oct 6, 2023 – Oct 28, 2026'), findsOneWidget);
-      expect(find.text('10/06/2023'), findsOneWidget);
-      expect(find.text('10/28/2026'), findsOneWidget);
+      expect(find.text('06/10/2023'), findsOneWidget);
+      expect(find.text('28/10/2026'), findsOneWidget);
 
       // Confirm dialog by tapping OK
       await tester.tap(find.text('OK'));

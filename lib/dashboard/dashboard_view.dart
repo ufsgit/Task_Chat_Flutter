@@ -3,15 +3,24 @@ import 'package:http/http.dart' as http;
 import '../core/theme.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
 import '../login_page/token_storage.dart';
+import 'dashboard_model.dart';
 import 'dashboard_view_model.dart';
 import 'widgets/custom_date_range_picker_dialog.dart';
 import 'widgets/dashboard_skeleton.dart';
 import 'widgets/dashboard_time_filter_bar.dart';
 import 'widgets/metric_stat_card.dart';
 
+typedef DashboardCardTapCallback = void Function({
+  required String status,
+  required bool isPending,
+  required DashboardPeriod period,
+  DateTimeRange? customDateRange,
+});
+
 /// Dashboard performance & analytics screen built with MVVM architecture.
 class DashboardView extends StatefulWidget {
   final VoidCallback? onBack;
+  final DashboardCardTapCallback? onCardTap;
   final DashboardViewModel? viewModel;
   final http.Client? client;
   final TokenStorage? tokenStorage;
@@ -19,6 +28,7 @@ class DashboardView extends StatefulWidget {
   const DashboardView({
     super.key,
     this.onBack,
+    this.onCardTap,
     this.viewModel,
     this.client,
     this.tokenStorage,
@@ -75,6 +85,15 @@ class _DashboardViewState extends State<DashboardView> {
     if (picked != null) {
       _viewModel.setCustomDateRange(picked.start, picked.end);
     }
+  }
+
+  void _handleMetricTap({required String status, bool isPending = false}) {
+    widget.onCardTap?.call(
+      status: status,
+      isPending: isPending,
+      period: _viewModel.selectedPeriod,
+      customDateRange: _viewModel.customDateRange,
+    );
   }
 
   @override
@@ -139,12 +158,17 @@ class _DashboardViewState extends State<DashboardView> {
                             Expanded(
                               child: MetricStatCard(
                                 data: _viewModel.newBookingMetric,
+                                onTap: () => _handleMetricTap(status: 'New'),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: MetricStatCard(
                                 data: _viewModel.pendingMetric,
+                                onTap: () => _handleMetricTap(
+                                  status: 'All',
+                                  isPending: true,
+                                ),
                               ),
                             ),
                           ],
@@ -160,12 +184,16 @@ class _DashboardViewState extends State<DashboardView> {
                             Expanded(
                               child: MetricStatCard(
                                 data: _viewModel.completedMetric,
+                                onTap: () =>
+                                    _handleMetricTap(status: 'Completed'),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: MetricStatCard(
                                 data: _viewModel.scheduledMetric,
+                                onTap: () =>
+                                    _handleMetricTap(status: 'Scheduled'),
                               ),
                             ),
                           ],
