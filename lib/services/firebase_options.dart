@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCM0npiwzcWT6sdgQs-1TAqXBb2U6YLFbo',
-    appId: '1:660139934246:android:61e0ae22b5ad638baa5ce7',
+    appId: '1:660139934246:android:ebf20e2cb9189bf6aa5ce7',
     messagingSenderId: '660139934246',
     projectId: 'fitmate-20a45',
     storageBucket: 'fitmate-20a45.firebasestorage.app',
