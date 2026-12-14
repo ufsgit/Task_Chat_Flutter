@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:task_chat/new_booking/add_booking_view.dart';
-import '../core/slide_up_route.dart';
+import '../core/page_transition/slide_up_route.dart';
 import '../core/theme.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
 import '../customer_details/customer_details_model.dart';

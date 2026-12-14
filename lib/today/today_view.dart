@@ -9,7 +9,7 @@ import 'widgets/chat_list_item_tile.dart';
 import 'widgets/search_input_field.dart';
 import 'widgets/today_filter_bottom_sheet.dart';
 import 'widgets/today_skeleton_loading.dart';
-import '../core/slide_up_route.dart';
+import '../core/page_transition/slide_up_route.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
 import '../customer_details/customer_details_model.dart';
 import '../customer_details/customer_details_view.dart';

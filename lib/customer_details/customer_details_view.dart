@@ -5,7 +5,7 @@ import '../api/document_upload_service.dart';
 import '../core/widgets/app_pill_notification.dart';
 import '../core/widgets/circular_back_button.dart';
 import '../core/widgets/document_preview_upload_page.dart';
-import '../core/slide_up_route.dart';
+import '../core/page_transition/slide_up_route.dart';
 import '../core/theme.dart';
 import '../login_page/token_storage.dart';
 import '../report_activity/activity/activity_model.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/slide_up_route.dart';
+import '../../core/page_transition/slide_up_route.dart';
 import '../../core/widgets/fitmate_app_bar_title.dart';
 import '../activity/activity_view.dart';
 import '../activity/activity_view_model.dart';

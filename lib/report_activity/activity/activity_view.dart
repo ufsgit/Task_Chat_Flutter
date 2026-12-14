@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../api/api.dart';
-import '../../core/slide_up_route.dart';
+import '../../core/page_transition/slide_up_route.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/circular_back_button.dart';
 import '../../today/widgets/search_input_field.dart';
