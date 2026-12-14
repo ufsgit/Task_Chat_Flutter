@@ -253,7 +253,7 @@ class _TodayPageState extends State<TodayPage> {
                   onTap: () async {
                     await Navigator.of(context, rootNavigator: true).push(
                       SlideUpRoute(
-                        page: AddBookingView(isCoordinator: widget.isDealer),
+                        page: const AddBookingView(),
                       ),
                     );
                     if (mounted) {

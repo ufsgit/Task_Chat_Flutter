@@ -90,8 +90,9 @@ class UserModel {
   /// Role 4 represents Dealer.
   bool get isDealer => roleId == 4;
 
-  /// Coordinators and Dealers can select both District and Area when creating bookings.
-  bool get canSelectDistrictInBooking => isCoordinator || isDealer;
+  /// Coordinators, Branch Managers, and Dealers can select both District and Area when creating bookings.
+  bool get canSelectDistrictInBooking =>
+      isCoordinator || isBranchManager || isDealer;
 
   Map<String, dynamic> toJson() => {
         'id': id,

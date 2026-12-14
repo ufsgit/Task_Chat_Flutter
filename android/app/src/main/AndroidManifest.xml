@@ -10,7 +10,7 @@
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.task_chat.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

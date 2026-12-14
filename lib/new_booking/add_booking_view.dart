@@ -132,7 +132,10 @@ class _AddBookingViewState extends State<AddBookingView> {
         }
       });
       if (isCoord) {
-        final dId = _viewModel.districtViewModel.selectedDistrictId;
+        final selectedDId = _viewModel.districtViewModel.selectedDistrictId;
+        final dId = (selectedDId != null && selectedDId > 0)
+            ? selectedDId
+            : user.districtId;
         _viewModel.districtViewModel.fetchDistricts();
         _viewModel.areaViewModel.fetchAreas(
           isCoordinator: true,

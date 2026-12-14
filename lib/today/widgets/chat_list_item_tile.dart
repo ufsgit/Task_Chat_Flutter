@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/user_circle_avatar.dart';
+import '../../login_page/token_storage.dart';
 
 /// Reusable list tile widget for rendering a redesigned lead or task item.
 /// Decoupled from data models and styling logic.
@@ -43,177 +44,196 @@ class ChatListItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryTextColor = isDark ? AppDarkColors.textPrimary : AppColors.textPrimary;
-    final subtextColor = isDark ? AppDarkColors.textSubtitle : AppColors.textSubtitle;
+    final primaryTextColor = isDark
+        ? AppDarkColors.textPrimary
+        : AppColors.textPrimary;
+    final subtextColor = isDark
+        ? AppDarkColors.textSubtitle
+        : AppColors.textSubtitle;
 
     return RepaintBoundary(
       child: Material(
         color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        hoverColor: Colors.transparent,
-        focusColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        splashColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Avatar
-              _buildAvatar(isDark),
-              const SizedBox(width: 14),
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          splashColor: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 12.0,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Avatar
+                _buildAvatar(isDark),
+                const SizedBox(width: 14),
 
-              // Middle: Title + Date (Row) and Tag + Location (Row)
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Top Row: Title + Date
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Helvetica Neue',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: primaryTextColor,
-                              letterSpacing: -0.1,
+                // Middle: Title + Date (Row) and Tag + Location (Row)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Top Row: Title + Date
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Helvetica Neue',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: primaryTextColor,
+                                letterSpacing: -0.1,
+                              ),
                             ),
                           ),
-                        ),
-                        if (date.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            date,
-                            style: TextStyle(
-                              fontFamily: 'Helvetica Neue',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: subtextColor,
+                          if (date.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              date,
+                              style: TextStyle(
+                                fontFamily: 'Helvetica Neue',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                                color: subtextColor,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 5),
+                      ),
+                      const SizedBox(height: 5),
 
-                    // Bottom Row: Tag + Location
-                    Row(
-                      children: [
-                        // Tag pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? (tagText.toLowerCase() == 'completed'
-                                    ? AppDarkColors.completedBg
-                                    : (tagText.toLowerCase() == 'cancelled'
-                                        ? AppDarkColors.cancelledBg
-                                        : (tagText.toLowerCase() == 'new'
-                                            ? AppDarkColors.newBg
-                                            : AppDarkColors.surfaceSecondary)))
-                                : tagBgColor,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            tagText,
-                            style: TextStyle(
-                              fontFamily: 'Helvetica Neue',
+                      // Bottom Row: Tag + Location
+                      Row(
+                        children: [
+                          // Tag pill
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
                               color: isDark
                                   ? (tagText.toLowerCase() == 'completed'
-                                      ? AppDarkColors.completedText
-                                      : (tagText.toLowerCase() == 'cancelled'
-                                          ? AppDarkColors.cancelledText
-                                          : (tagText.toLowerCase() == 'new'
-                                              ? AppDarkColors.newText
-                                              : AppDarkColors.textPrimary)))
-                                  : tagTextColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                                        ? AppDarkColors.completedBg
+                                        : (tagText.toLowerCase() == 'cancelled'
+                                              ? AppDarkColors.cancelledBg
+                                              : (tagText.toLowerCase() == 'new'
+                                                    ? AppDarkColors.newBg
+                                                    : AppDarkColors
+                                                          .surfaceSecondary)))
+                                  : tagBgColor,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              tagText,
+                              style: TextStyle(
+                                fontFamily: 'Helvetica Neue',
+                                color: isDark
+                                    ? (tagText.toLowerCase() == 'completed'
+                                          ? AppDarkColors.completedText
+                                          : (tagText.toLowerCase() ==
+                                                    'cancelled'
+                                                ? AppDarkColors.cancelledText
+                                                : (tagText.toLowerCase() ==
+                                                          'new'
+                                                      ? AppDarkColors.newText
+                                                      : AppDarkColors
+                                                            .textPrimary)))
+                                    : tagTextColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Location pin icon
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: subtextColor,
-                        ),
-                        const SizedBox(width: 3),
-
-                        // Location name
-                        Expanded(
-                          child: Text(
-                            location,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Helvetica Neue',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                              color: subtextColor,
-                            ),
-                          ),
-                        ),
-
-                        // Optional extra badge (e.g. 'Branch Manager' for Super Admin)
-                        if (extraBadgeText != null && extraBadgeText!.isNotEmpty) ...[
                           const SizedBox(width: 8),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2.5,
+
+                          // Location pin icon
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 14,
+                            color: subtextColor,
+                          ),
+                          const SizedBox(width: 3),
+
+                          // Location name
+                          Expanded(
+                            child: Text(
+                              location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Helvetica Neue',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w400,
+                                color: subtextColor,
                               ),
-                              decoration: BoxDecoration(
-                                color: extraBadgeBgColor ?? const Color(0xFFDCFCE7),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                extraBadgeText!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: extraBadgeTextColor ?? AppColors.primaryGreen,
+                            ),
+                          ),
+
+                          // Optional extra badge (e.g. 'Branch Manager' for Super Admin)
+                          if (extraBadgeText != null &&
+                              extraBadgeText!.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: (MediaQuery.sizeOf(context).width * 0.28)
+                                  .clamp(90.0, 150.0),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2.5,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color:
+                                      extraBadgeBgColor ??
+                                      const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: _MarqueeChipText(
+                                  text: extraBadgeText!,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        extraBadgeTextColor ??
+                                        AppColors.primaryGreen,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildAvatar(bool isDark) {
     final colors = getAvatarColorsForStatus(
       tagText.isNotEmpty ? tagText : title,
       isDark: isDark,
     );
-    final bg = (avatarBgColor != AppColors.surfaceGrey && avatarBgColor != Colors.transparent)
+    final bg =
+        (avatarBgColor != AppColors.surfaceGrey &&
+            avatarBgColor != Colors.transparent)
         ? avatarBgColor
         : colors.background;
     final fg = (avatarTextColor != AppColors.textSecondary)
@@ -226,6 +246,127 @@ class ChatListItemTile extends StatelessWidget {
       iconColor: fg,
       status: tagText,
       name: title.isNotEmpty ? title : avatarLetter,
+    );
+  }
+}
+
+/// Continuously scrolls text from right to left when it overflows its chip width.
+class _MarqueeChipText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+
+  const _MarqueeChipText({required this.text, required this.style});
+
+  @override
+  State<_MarqueeChipText> createState() => _MarqueeChipTextState();
+}
+
+class _MarqueeChipTextState extends State<_MarqueeChipText>
+    with SingleTickerProviderStateMixin {
+  static const double _gap = 28.0;
+  AnimationController? _controller;
+  double _lastCycleWidth = 0;
+
+  void _syncController(double cycleWidth) {
+    if (cycleWidth <= 1 || TokenStorage.isTestEnvironment) {
+      _controller?.stop();
+      return;
+    }
+    final durationMs = (cycleWidth * 28).clamp(2500, 7000).round();
+    if (_controller == null) {
+      _controller = AnimationController(
+        vsync: this,
+        duration: Duration(milliseconds: durationMs),
+      )..repeat();
+    } else if ((_lastCycleWidth - cycleWidth).abs() > 2) {
+      _controller!.duration = Duration(milliseconds: durationMs);
+      if (!_controller!.isAnimating) {
+        _controller!.repeat();
+      }
+    }
+    _lastCycleWidth = cycleWidth;
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: widget.style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+        )..layout();
+
+        final textWidth = painter.width;
+        final maxWidth = constraints.maxWidth;
+        if (!maxWidth.isFinite || textWidth <= maxWidth) {
+          return Text(
+            widget.text,
+            maxLines: 1,
+            softWrap: false,
+            style: widget.style,
+          );
+        }
+
+        final cycleWidth = textWidth + _gap;
+        _syncController(cycleWidth);
+
+        final textWidget = Text(
+          widget.text,
+          maxLines: 1,
+          softWrap: false,
+          style: widget.style,
+        );
+
+        final controller = _controller;
+        if (controller == null) {
+          return ClipRect(
+            child: SizedBox(
+              width: maxWidth,
+              height: painter.height,
+              child: OverflowBox(
+                maxWidth: double.infinity,
+                alignment: Alignment.centerLeft,
+                child: textWidget,
+              ),
+            ),
+          );
+        }
+
+        return ClipRect(
+          child: SizedBox(
+            width: maxWidth,
+            height: painter.height,
+            child: OverflowBox(
+              maxWidth: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: AnimatedBuilder(
+                animation: controller,
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset(-cycleWidth * controller.value, 0),
+                    child: child,
+                  );
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    textWidget,
+                    const SizedBox(width: _gap),
+                    textWidget,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

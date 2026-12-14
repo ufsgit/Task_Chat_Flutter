@@ -135,6 +135,7 @@ class AppNotification {
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.transparent,
         elevation: 0,
+        shape: const RoundedRectangleBorder(side: BorderSide.none),
         padding: EdgeInsets.zero,
         margin: EdgeInsets.only(
           bottom: effectiveBottomMargin,
