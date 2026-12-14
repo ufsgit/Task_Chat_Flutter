@@ -251,11 +251,10 @@ class _TodayPageState extends State<TodayPage> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: () async {
-                    await Navigator.of(context, rootNavigator: true).push(
-                      SlideUpRoute(
-                        page: const AddBookingView(),
-                      ),
-                    );
+                    await Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).push(SlideUpRoute(page: const AddBookingView()));
                     if (mounted) {
                       _viewModel.fetchBookings();
                     }
@@ -516,15 +515,21 @@ class _TodayPageState extends State<TodayPage> {
                                                   'Status: ${_viewModel.selectedStatusFilter}',
                                               isDark: isDark,
                                               onDeleted: () {
-                                                _viewModel.setStatusFilter('All');
+                                                _viewModel.setStatusFilter(
+                                                  'All',
+                                                );
                                               },
                                             ),
                                             const SizedBox(width: 8),
                                           ],
                                           if ((_viewModel.dateFrom != null &&
-                                                  _viewModel.dateFrom!.isNotEmpty) ||
+                                                  _viewModel
+                                                      .dateFrom!
+                                                      .isNotEmpty) ||
                                               (_viewModel.dateTo != null &&
-                                                  _viewModel.dateTo!.isNotEmpty)) ...[
+                                                  _viewModel
+                                                      .dateTo!
+                                                      .isNotEmpty)) ...[
                                             _buildActiveFilterChip(
                                               label:
                                                   'Date: ${formatDateToDayMonthYear(_viewModel.dateFrom)} - ${formatDateToDayMonthYear(_viewModel.dateTo)}',
@@ -539,7 +544,9 @@ class _TodayPageState extends State<TodayPage> {
                                             const SizedBox(width: 8),
                                           ],
                                           if (_viewModel.districtId != null &&
-                                              _viewModel.districtId!.isNotEmpty) ...[
+                                              _viewModel
+                                                  .districtId!
+                                                  .isNotEmpty) ...[
                                             _buildActiveFilterChip(
                                               label:
                                                   'District: ${_viewModel.districtId}',
@@ -550,8 +557,11 @@ class _TodayPageState extends State<TodayPage> {
                                             ),
                                             const SizedBox(width: 8),
                                           ],
-                                          if (_viewModel.filterRoleName != null &&
-                                              _viewModel.filterRoleName!.isNotEmpty) ...[
+                                          if (_viewModel.filterRoleName !=
+                                                  null &&
+                                              _viewModel
+                                                  .filterRoleName!
+                                                  .isNotEmpty) ...[
                                             _buildActiveFilterChip(
                                               label:
                                                   'Role: ${_viewModel.filterRoleName}',
@@ -755,7 +765,7 @@ class _TodayPageState extends State<TodayPage> {
                                                         booking.scheduleDate,
                                                     statusColorCode:
                                                         booking.statusColorCode,
-                                                        mapLink: booking.mapLink,
+                                                    mapLink: booking.mapLink,
                                                   )
                                                 : CustomerDetailsData.fromChatInfo(
                                                     name:
@@ -801,7 +811,8 @@ class _TodayPageState extends State<TodayPage> {
                                                             ?.toString() ??
                                                         item['branchHeadName']
                                                             ?.toString(),
-                                                        mapLink: item['mapLink']?.toString(),
+                                                    mapLink: item['mapLink']
+                                                        ?.toString(),
                                                   );
 
                                             final updatedStatus =

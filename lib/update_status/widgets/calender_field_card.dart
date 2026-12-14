@@ -172,7 +172,18 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
     });
   }
 
+  DateTime get _todayDateOnly {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  bool _isPastDate(DateTime date) {
+    final d = DateTime(date.year, date.month, date.day);
+    return d.isBefore(_todayDateOnly);
+  }
+
   void _onDaySelected(DateTime date) {
+    if (_isPastDate(date)) return;
     setState(() {
       _tempSelectedDate = date;
     });
@@ -186,6 +197,7 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
   }
 
   void _handleSetDate() {
+    if (_isPastDate(_tempSelectedDate)) return;
     setState(() {
       _confirmedDate = _tempSelectedDate;
       _isExpanded = false;
@@ -635,12 +647,13 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
                   cellDate.month == _tempSelectedDate.month &&
                   cellDate.day == _tempSelectedDate.day;
 
+              final isPast = _isPastDate(cellDate);
               final isSunday = colIndex == 0;
 
               Color textColor;
               if (isSelected) {
                 textColor = isDark ? const Color(0xFF0B141B) : Colors.white;
-              } else if (!isCurrentMonth) {
+              } else if (!isCurrentMonth || isPast) {
                 textColor = isDark
                     ? const Color(0xFF475569)
                     : const Color(0xFFCBD5E1);
@@ -655,18 +668,20 @@ class _ScheduleFieldCardState extends State<ScheduleFieldCard> {
               return Expanded(
                 child: Center(
                   child: GestureDetector(
-                    onTap: () {
-                      _onDaySelected(cellDate);
-                      if (!isCurrentMonth) {
-                        setState(() {
-                          _currentMonthView = DateTime(
-                            cellDate.year,
-                            cellDate.month,
-                            1,
-                          );
-                        });
-                      }
-                    },
+                    onTap: isPast
+                        ? null
+                        : () {
+                            _onDaySelected(cellDate);
+                            if (!isCurrentMonth) {
+                              setState(() {
+                                _currentMonthView = DateTime(
+                                  cellDate.year,
+                                  cellDate.month,
+                                  1,
+                                );
+                              });
+                            }
+                          },
                     child: Container(
                       width: 34,
                       height: 34,

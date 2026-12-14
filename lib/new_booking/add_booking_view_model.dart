@@ -67,6 +67,17 @@ class AddBookingViewModel extends ChangeNotifier {
     return false;
   }
 
+  /// Checks whether [url] is a valid http/https URL link.
+  static bool isValidUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return true;
+    final uri = Uri.tryParse(trimmed);
+    return uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty &&
+        uri.host.contains('.');
+  }
+
   /// Validates lead form input before submitting.
   String? validate(LeadFormData data) {
     if (data.name.trim().isEmpty) {
@@ -86,6 +97,10 @@ class AddBookingViewModel extends ChangeNotifier {
         data.areaName == null ||
         data.areaName!.trim().isEmpty) {
       return 'Please select an area';
+    }
+    final cleanMapLink = data.mapLink?.trim() ?? '';
+    if (cleanMapLink.isNotEmpty && !isValidUrl(cleanMapLink)) {
+      return 'Please enter a valid location link';
     }
     return null;
   }

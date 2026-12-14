@@ -87,6 +87,14 @@ void main() {
         viewModel.validate(const LeadFormData(name: 'Rahul', mobile: '09876543210', address: 'Kochi', areaId: 1, areaName: 'Edapally')),
         isNull,
       );
+      expect(
+        viewModel.validate(const LeadFormData(name: 'Rahul', mobile: '9876543210', address: 'Kochi', areaId: 1, areaName: 'Edapally', mapLink: 'near bus stand')),
+        'Please enter a valid location link',
+      );
+      expect(
+        viewModel.validate(const LeadFormData(name: 'Rahul', mobile: '9876543210', address: 'Kochi', areaId: 1, areaName: 'Edapally', mapLink: 'https://maps.app.goo.gl/9eNxYYkUb8cmRbXw8')),
+        isNull,
+      );
     });
 
     test('saveBooking sends POST request with areaId, areaName, and documents', () async {

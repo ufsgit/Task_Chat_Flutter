@@ -187,6 +187,13 @@ class BranchManagerUpdateStatusViewModel extends ChangeNotifier {
       }
       notifyListeners();
       return false;
+    } else if (showSchedule && isScheduleDateInPast(_scheduleDate)) {
+      _errorMessage = 'Schedule date cannot be in the past';
+      if (context.mounted) {
+        AppNotification.showError(context, _errorMessage!);
+      }
+      notifyListeners();
+      return false;
     }
 
     _isSaving = true;

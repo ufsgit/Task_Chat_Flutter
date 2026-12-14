@@ -35,6 +35,40 @@ bool isDateRequiredForStatus(String status, {StatusChipModel? chip}) {
   return lower != 'cancelled' && lower != 'completed';
 }
 
+/// Returns `true` if [rawDate] parses to a calendar day strictly before today.
+bool isScheduleDateInPast(String rawDate, {DateTime? now}) {
+  final trimmed = rawDate.trim();
+  if (trimmed.isEmpty) return false;
+
+  DateTime? parsed = DateTime.tryParse(trimmed);
+  if (parsed != null) {
+    parsed = parsed.isUtc ? parsed.toLocal() : parsed;
+  } else {
+    final parts = trimmed.split('/');
+    if (parts.length == 3 && parts[2].length == 4) {
+      final p0 = int.tryParse(parts[0]);
+      final p1 = int.tryParse(parts[1]);
+      final p2 = int.tryParse(parts[2]);
+      if (p0 != null && p1 != null && p2 != null) {
+        final day = p0 > 12 ? p0 : p1;
+        final month = p0 > 12 ? p1 : p0;
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          final candidate = DateTime(p2, month, day);
+          if (candidate.month == month && candidate.day == day) {
+            parsed = candidate;
+          }
+        }
+      }
+    }
+  }
+
+  if (parsed == null) return false;
+  final current = now ?? DateTime.now();
+  final today = DateTime(current.year, current.month, current.day);
+  final target = DateTime(parsed.year, parsed.month, parsed.day);
+  return target.isBefore(today);
+}
+
 /// Resolves the `isFollowUp` integer flag (1 or 0) for POST /api/status.
 int resolveIsFollowUpFlag(String status, {bool? explicitIsFollowUp}) {
   if (explicitIsFollowUp != null) {
