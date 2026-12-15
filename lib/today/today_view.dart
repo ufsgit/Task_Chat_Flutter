@@ -254,7 +254,11 @@ class _TodayPageState extends State<TodayPage> {
                     await Navigator.of(
                       context,
                       rootNavigator: true,
-                    ).push(SlideUpRoute(page: const AddBookingView()));
+                    ).push(
+                      SlideUpRoute(
+                        page: const AddBookingView(isCoordinator: true),
+                      ),
+                    );
                     if (mounted) {
                       _viewModel.fetchBookings();
                     }

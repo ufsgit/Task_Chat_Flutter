@@ -106,6 +106,9 @@ class _AddBookingViewState extends State<AddBookingView> {
           districtId: dId,
         );
         _viewModel.districtViewModel.fetchDistricts();
+        if (data.district == null || data.district!.isEmpty) {
+          _prefillUserDistrict();
+        }
       } else {
         _viewModel.areaViewModel.isCoordinator = false;
         _viewModel.areaViewModel.fetchAreas(isCoordinator: false);
@@ -116,6 +119,23 @@ class _AddBookingViewState extends State<AddBookingView> {
 
     if (data.areaId != null) {
       _viewModel.areaViewModel.selectAreaById(data.areaId);
+    }
+  }
+
+  Future<void> _prefillUserDistrict() async {
+    final user = await UserProfileData.loadUser();
+    if (!mounted || user == null) return;
+    if (user.districtName != null && user.districtName!.isNotEmpty) {
+      setState(() {
+        _selectedDistrict = user.districtName;
+      });
+      _viewModel.districtViewModel.selectDistrictByName(user.districtName);
+    }
+    if (user.districtId != null && user.districtId! > 0) {
+      _viewModel.areaViewModel.fetchAreas(
+        isCoordinator: true,
+        districtId: user.districtId,
+      );
     }
   }
 

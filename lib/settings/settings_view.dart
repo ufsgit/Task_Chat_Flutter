@@ -185,11 +185,11 @@ class _SettingsViewState extends State<SettingsView> {
       } else if (version.isNotEmpty) {
         _cachedVersion = version;
       } else {
-        _cachedVersion = '1.0.2';
+        _cachedVersion = '1.0.3';
       }
       return _cachedVersion!;
     } catch (_) {
-      return '1.0.2';
+      return '1.0.3';
     }
   }
 
@@ -213,9 +213,7 @@ class _SettingsViewState extends State<SettingsView> {
     final versionCardBg = isDark
         ? AppDarkColors.surfaceSecondary
         : AppColors.surfaceGreyLight;
-    final versionBorderColor = isDark
-        ? AppDarkColors.border
-        : AppColors.border;
+    final versionBorderColor = isDark ? AppDarkColors.border : AppColors.border;
     final versionLabelColor = isDark
         ? const Color(0xFFCBD5E1)
         : const Color(0xFF334155);

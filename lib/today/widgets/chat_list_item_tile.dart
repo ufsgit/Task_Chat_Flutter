@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/user_circle_avatar.dart';
 import '../../login_page/token_storage.dart';
@@ -250,7 +251,32 @@ class ChatListItemTile extends StatelessWidget {
   }
 }
 
-/// Continuously scrolls text from right to left when it overflows its chip width.
+/// Shared ticker clock so all overflowing chip marquees scroll in sync.
+class _MarqueeSyncClock {
+  static final ValueNotifier<int> elapsedUs = ValueNotifier<int>(0);
+  static Ticker? _ticker;
+  static int _subscribers = 0;
+
+  static void attach() {
+    if (TokenStorage.isTestEnvironment) return;
+    _subscribers++;
+    _ticker ??= Ticker((elapsed) {
+      elapsedUs.value = elapsed.inMicroseconds;
+    })..start();
+  }
+
+  static void detach() {
+    if (_subscribers <= 0) return;
+    _subscribers--;
+    if (_subscribers == 0) {
+      _ticker?.dispose();
+      _ticker = null;
+      elapsedUs.value = 0;
+    }
+  }
+}
+
+/// Continuously scrolls text from right to left in sync across all chips.
 class _MarqueeChipText extends StatefulWidget {
   final String text;
   final TextStyle style;
@@ -261,71 +287,70 @@ class _MarqueeChipText extends StatefulWidget {
   State<_MarqueeChipText> createState() => _MarqueeChipTextState();
 }
 
-class _MarqueeChipTextState extends State<_MarqueeChipText>
-    with SingleTickerProviderStateMixin {
+class _MarqueeChipTextState extends State<_MarqueeChipText> {
   static const double _gap = 28.0;
-  AnimationController? _controller;
-  double _lastCycleWidth = 0;
+  static const int _cycleUs = 4500 * 1000;
+  bool _attached = false;
 
-  void _syncController(double cycleWidth) {
-    if (cycleWidth <= 1 || TokenStorage.isTestEnvironment) {
-      _controller?.stop();
-      return;
+  void _ensureAttached() {
+    if (!_attached && !TokenStorage.isTestEnvironment) {
+      _attached = true;
+      _MarqueeSyncClock.attach();
     }
-    final durationMs = (cycleWidth * 28).clamp(2500, 7000).round();
-    if (_controller == null) {
-      _controller = AnimationController(
-        vsync: this,
-        duration: Duration(milliseconds: durationMs),
-      )..repeat();
-    } else if ((_lastCycleWidth - cycleWidth).abs() > 2) {
-      _controller!.duration = Duration(milliseconds: durationMs);
-      if (!_controller!.isAnimating) {
-        _controller!.repeat();
-      }
+  }
+
+  void _ensureDetached() {
+    if (_attached) {
+      _attached = false;
+      _MarqueeSyncClock.detach();
     }
-    _lastCycleWidth = cycleWidth;
   }
 
   @override
   void dispose() {
-    _controller?.dispose();
+    _ensureDetached();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final effectiveStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(widget.style);
+    final textScaler = MediaQuery.textScalerOf(context);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
-          text: TextSpan(text: widget.text, style: widget.style),
+          text: TextSpan(text: widget.text, style: effectiveStyle),
           maxLines: 1,
           textDirection: Directionality.of(context),
+          textScaler: textScaler,
         )..layout();
 
         final textWidth = painter.width;
         final maxWidth = constraints.maxWidth;
         if (!maxWidth.isFinite || textWidth <= maxWidth) {
+          _ensureDetached();
           return Text(
             widget.text,
             maxLines: 1,
             softWrap: false,
-            style: widget.style,
+            style: effectiveStyle,
           );
         }
 
         final cycleWidth = textWidth + _gap;
-        _syncController(cycleWidth);
+        _ensureAttached();
 
         final textWidget = Text(
           widget.text,
           maxLines: 1,
           softWrap: false,
-          style: widget.style,
+          style: effectiveStyle,
         );
 
-        final controller = _controller;
-        if (controller == null) {
+        if (TokenStorage.isTestEnvironment) {
           return ClipRect(
             child: SizedBox(
               width: maxWidth,
@@ -346,11 +371,12 @@ class _MarqueeChipTextState extends State<_MarqueeChipText>
             child: OverflowBox(
               maxWidth: double.infinity,
               alignment: Alignment.centerLeft,
-              child: AnimatedBuilder(
-                animation: controller,
-                builder: (context, child) {
+              child: ValueListenableBuilder<int>(
+                valueListenable: _MarqueeSyncClock.elapsedUs,
+                builder: (context, elapsed, child) {
+                  final progress = (elapsed % _cycleUs) / _cycleUs;
                   return Transform.translate(
-                    offset: Offset(-cycleWidth * controller.value, 0),
+                    offset: Offset(-cycleWidth * progress, 0),
                     child: child,
                   );
                 },
