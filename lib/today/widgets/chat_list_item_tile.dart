@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/apple_press_scale.dart';
 import '../../core/widgets/user_circle_avatar.dart';
 import '../../login_page/token_storage.dart';
 
@@ -53,7 +54,10 @@ class ChatListItemTile extends StatelessWidget {
         : AppColors.textSubtitle;
 
     return RepaintBoundary(
-      child: Material(
+      child: ApplePressScale(
+        enabled: onTap != null,
+        pressedScale: 0.985,
+        child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
@@ -223,6 +227,7 @@ class ChatListItemTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

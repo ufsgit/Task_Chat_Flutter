@@ -221,6 +221,8 @@ class FloatingBottomBar extends StatefulWidget {
 class _FloatingBottomBarState extends State<FloatingBottomBar> {
   int? _hoveredIndex;
   bool _isDragging = false;
+  double? _dragPillLeft;
+  double _dragGrabOffset = 0.0;
 
   List<({IconData icon, String label})> get _items => widget.isDealer
       ? const [
@@ -242,16 +244,20 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
     if (totalWidth <= 0) return;
     final itemCount = _items.length;
     final slotWidth = totalWidth / itemCount;
-    final targetIndex = (localPosition.dx / slotWidth)
+    final rawLeft = (localPosition.dx - _dragGrabOffset)
+        .clamp(4.0, (totalWidth - slotWidth + 4.0).clamp(4.0, totalWidth));
+    final pillCenter = rawLeft + (slotWidth - 8) / 2;
+    final targetIndex = (pillCenter / slotWidth)
         .clamp(0.0, itemCount - 0.001)
         .floor();
 
     if (targetIndex != _hoveredIndex) {
       HapticFeedback.selectionClick();
-      setState(() {
-        _hoveredIndex = targetIndex;
-      });
     }
+    setState(() {
+      _hoveredIndex = targetIndex;
+      _dragPillLeft = rawLeft;
+    });
   }
 
   void _handleDragEnd() {
@@ -260,6 +266,7 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
     setState(() {
       _isDragging = false;
       _hoveredIndex = null;
+      _dragPillLeft = null;
     });
     if (selected != null) {
       HapticFeedback.lightImpact();
@@ -275,8 +282,12 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final barBg = isDark ? AppDarkColors.surfaceCard : AppColors.surfaceWhite;
-    final barBorder = isDark ? AppDarkColors.border : AppColors.border;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final barBg = (isDark ? AppDarkColors.surfaceCard : AppColors.surfaceWhite)
+        .withValues(alpha: reduceMotion ? 0.96 : (isDark ? 0.78 : 0.82));
+    final barBorder = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.white.withValues(alpha: 0.65);
     final pillColor = isDark ? AppDarkColors.primaryRed : AppColors.primaryRed;
     final activePillDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(22),
@@ -308,13 +319,11 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
         child: Container(
           height: 68,
           decoration: BoxDecoration(
-            color: barBg,
             borderRadius: BorderRadius.circular(34),
-            border: Border.all(color: barBorder, width: 1),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
-                blurRadius: 20,
+                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.09),
+                blurRadius: 22,
                 offset: const Offset(0, 8),
               ),
               BoxShadow(
@@ -324,72 +333,96 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
               ),
             ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final items = _items;
-              final itemCount = items.length;
-              final totalWidth = constraints.maxWidth;
-              final slotWidth = totalWidth / itemCount;
-
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (details) {
-                  setState(() {
-                    _isDragging = true;
-                    _hoveredIndex = widget.selectedIndex;
-                  });
-                  _handleDragUpdate(details.localPosition, totalWidth);
-                },
-                onHorizontalDragUpdate: (details) {
-                  _handleDragUpdate(details.localPosition, totalWidth);
-                },
-                onHorizontalDragEnd: (_) => _handleDragEnd(),
-                onHorizontalDragCancel: _handleDragEnd,
-                onTapUp: (details) {
-                  final index = (details.localPosition.dx / slotWidth)
-                      .clamp(0.0, itemCount - 0.001)
-                      .floor();
-                  _handleTapItem(index);
-                },
-                child: Stack(
-                  children: [
-                    // Sliding glass pill background involving both the icon and the label
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      left: _activeDisplayIndex * slotWidth + 4,
-                      top: 4,
-                      bottom: 4,
-                      width: slotWidth - 8,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(decoration: activePillDecoration),
-                        ),
-                      ),
-                    ),
-
-                    // Items layer: Icon on top, Label underneath
-                    Row(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Expanded(
-                            child: Center(
-                              child: _buildNavItem(
-                                index: i,
-                                icon: items[i].icon,
-                                label: items[i].label,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(34),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: reduceMotion ? 0 : 20,
+                sigmaY: reduceMotion ? 0 : 20,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: barBg,
+                  borderRadius: BorderRadius.circular(34),
+                  border: Border.all(color: barBorder, width: 1),
                 ),
-              );
-            },
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final items = _items;
+                    final itemCount = items.length;
+                    final totalWidth = constraints.maxWidth;
+                    final slotWidth = totalWidth / itemCount;
+                    final restingLeft = _activeDisplayIndex * slotWidth + 4;
+                    final pillLeft = _isDragging
+                        ? (_dragPillLeft ?? restingLeft)
+                        : restingLeft;
+
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragStart: (details) {
+                        final initialLeft = widget.selectedIndex * slotWidth + 4;
+                        final pillSpan = slotWidth - 8;
+                        final touchInsidePill =
+                            details.localPosition.dx >= initialLeft &&
+                            details.localPosition.dx <= initialLeft + pillSpan;
+                        _dragGrabOffset = touchInsidePill
+                            ? (details.localPosition.dx - initialLeft)
+                            : pillSpan / 2;
+                        setState(() {
+                          _isDragging = true;
+                          _hoveredIndex = widget.selectedIndex;
+                        });
+                        _handleDragUpdate(details.localPosition, totalWidth);
+                      },
+                      onHorizontalDragUpdate: (details) {
+                        _handleDragUpdate(details.localPosition, totalWidth);
+                      },
+                      onHorizontalDragEnd: (_) => _handleDragEnd(),
+                      onHorizontalDragCancel: _handleDragEnd,
+                      onTapUp: (details) {
+                        final index = (details.localPosition.dx / slotWidth)
+                            .clamp(0.0, itemCount - 0.001)
+                            .floor();
+                        _handleTapItem(index);
+                      },
+                      child: Stack(
+                        children: [
+                          // Sliding glass pill background involving both the icon and the label
+                          AnimatedPositioned(
+                            duration: (_isDragging || reduceMotion)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 260),
+                            curve: Curves.easeOutCubic,
+                            left: pillLeft,
+                            top: 4,
+                            bottom: 4,
+                            width: slotWidth - 8,
+                            child: Container(decoration: activePillDecoration),
+                          ),
+
+                          // Items layer: Icon on top, Label underneath
+                          Row(
+                            children: [
+                              for (var i = 0; i < items.length; i++)
+                                Expanded(
+                                  child: Center(
+                                    child: _buildNavItem(
+                                      index: i,
+                                      icon: items[i].icon,
+                                      label: items[i].label,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
           ),
         ),
       ),

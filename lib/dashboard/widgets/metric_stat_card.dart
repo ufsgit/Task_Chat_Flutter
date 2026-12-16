@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/apple_press_scale.dart';
 import '../dashboard_model.dart';
 
 /// Reusable stat card for metrics in Dashboard (New Booking, Pending, Completed, Scheduled)
@@ -28,8 +29,11 @@ class MetricStatCard extends StatelessWidget {
         ? const Color(0xFFA1A1AA)
         : const Color(0xFF64748B);
 
-    return GestureDetector(
-      onTap: onTap,
+    return ApplePressScale(
+      enabled: onTap != null,
+      pressedScale: 0.97,
+      child: GestureDetector(
+        onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
         decoration: BoxDecoration(
@@ -109,6 +113,7 @@ class MetricStatCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }

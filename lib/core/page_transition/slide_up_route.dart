@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
-/// Reusable page route that smoothly slides a page in from the right to left.
+/// Reusable page route with Apple-style horizontal push/pop transition and parallax.
 class SlideRightRoute<T> extends PageRouteBuilder<T> {
   final Widget page;
 
@@ -8,26 +8,22 @@ class SlideRightRoute<T> extends PageRouteBuilder<T> {
     : super(
         pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeOutCubic;
-
-          final tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-
-          return SlideTransition(
-            position: animation.drive(tween),
+          if (MediaQuery.disableAnimationsOf(context)) {
+            return FadeTransition(opacity: animation, child: child);
+          }
+          return CupertinoPageTransition(
+            primaryRouteAnimation: animation,
+            secondaryRouteAnimation: secondaryAnimation,
+            linearTransition: false,
             child: child,
           );
         },
-        transitionDuration: const Duration(milliseconds: 500),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
+        transitionDuration: const Duration(milliseconds: 350),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
       );
 }
 
-/// Reusable page route that smoothly slides a page in from the top to bottom.
+/// Reusable modal sheet-style page route sliding up from the bottom.
 class SlideDownRoute<T> extends PageRouteBuilder<T> {
   final Widget page;
 
@@ -35,22 +31,23 @@ class SlideDownRoute<T> extends PageRouteBuilder<T> {
     : super(
         pageBuilder: (context, animation, secondaryAnimation) => page,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(0.0, -1.0);
-          const end = Offset.zero;
-          const curve = Curves.easeOutCubic;
-
-          final tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
+          if (MediaQuery.disableAnimationsOf(context)) {
+            return FadeTransition(opacity: animation, child: child);
+          }
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
           );
+          final slide = Tween<Offset>(
+            begin: const Offset(0.0, 1.0),
+            end: Offset.zero,
+          ).animate(curved);
+
+          return SlideTransition(position: slide, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 500),
-        reverseTransitionDuration: const Duration(milliseconds: 250),
+        transitionDuration: const Duration(milliseconds: 360),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
       );
 }
 

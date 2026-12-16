@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'apple_press_scale.dart';
 
 /// Reusable circular back button matching the style used in Update Status.
 /// Features a circular white container, subtle border, gentle shadow,
@@ -20,7 +21,9 @@ class CircularBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
-      child: Material(
+      child: ApplePressScale(
+        pressedScale: 0.93,
+        child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
         child: InkWell(
@@ -63,6 +66,7 @@ class CircularBackButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

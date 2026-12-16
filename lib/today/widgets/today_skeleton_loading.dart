@@ -143,6 +143,10 @@ class _TodaySkeletonLoadingState extends State<TodaySkeletonLoading>
       },
     );
 
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return skeletonList;
+    }
+
     return AnimatedBuilder(
       animation: _controller,
       child: skeletonList,
