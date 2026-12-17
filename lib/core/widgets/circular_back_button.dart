@@ -34,9 +34,12 @@ class CircularBackButton extends StatelessWidget {
                   Navigator.pop(context);
                 }
               },
-          child: Ink(
-            width: size,
-            height: size,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Center(
+              child: Ink(
+                width: size,
+                height: size,
             decoration: BoxDecoration(
               color: isDark ? AppDarkColors.surfaceCard : AppColors.surfaceWhite,
               shape: BoxShape.circle,
@@ -62,6 +65,8 @@ class CircularBackButton extends StatelessWidget {
                   color: iconColor ?? AppColors.logoRed,
                   size: 24,
                 ),
+              ),
+            ),
               ),
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/apple_press_scale.dart';
 
 /// Reusable horizontal selector for lead pipeline stages.
 class LeadStageSelector extends StatelessWidget {
@@ -42,9 +43,12 @@ class LeadStageSelector extends StatelessWidget {
 
             return Padding(
               padding: const EdgeInsets.only(right: 10.0),
-              child: GestureDetector(
-                onTap: () => onStageSelected(index),
-                child: Container(
+              child: ApplePressScale(
+                pressedScale: 0.96,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onStageSelected(index),
+                  child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 10,
@@ -58,17 +62,18 @@ class LeadStageSelector extends StatelessWidget {
                         ? Border.all(color: AppDarkColors.border, width: 1)
                         : null,
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    stages[index],
-                    style: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : unselectedText,
-                      fontSize: 13.5,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                    alignment: Alignment.center,
+                    child: Text(
+                      stages[index],
+                      style: TextStyle(
+                        color: isSelected
+                            ? Colors.white
+                            : unselectedText,
+                        fontSize: 13.5,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),

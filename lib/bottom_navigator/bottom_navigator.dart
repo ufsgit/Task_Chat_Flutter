@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../dashboard/dashboard_model.dart';
@@ -218,11 +219,77 @@ class FloatingBottomBar extends StatefulWidget {
   State<FloatingBottomBar> createState() => _FloatingBottomBarState();
 }
 
-class _FloatingBottomBarState extends State<FloatingBottomBar> {
+class _FloatingBottomBarState extends State<FloatingBottomBar>
+    with SingleTickerProviderStateMixin {
   int? _hoveredIndex;
+  int? _pressedIndex;
   bool _isDragging = false;
-  double? _dragPillLeft;
   double _dragGrabOffset = 0.0;
+  double _lastSlotWidth = 0.0;
+  late final AnimationController _pillController;
+
+  static const SpringDescription _tapSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 480.0,
+    damping: 44.0, // Critically damped (~1.0): smooth settle, no overshoot
+  );
+  static const SpringDescription _flickSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 420.0,
+    damping: 32.0, // Slightly underdamped (~0.78): physical bounce on flick
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _pillController = AnimationController.unbounded(vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _pillController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant FloatingBottomBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex &&
+        !_isDragging &&
+        _lastSlotWidth > 0) {
+      final targetLeft = widget.selectedIndex * _lastSlotWidth + 4.0;
+      _animatePillTo(targetLeft);
+    }
+  }
+
+  void _animatePillTo(
+    double targetLeft, {
+    double velocity = 0.0,
+    bool fromGesture = false,
+  }) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _pillController.value = targetLeft;
+      return;
+    }
+    final spring = fromGesture ? _flickSpring : _tapSpring;
+    final initialVelocity = fromGesture
+        ? velocity
+        : (_pillController.isAnimating ? _pillController.velocity : 0.0);
+    final sim = SpringSimulation(
+      spring,
+      _pillController.value,
+      targetLeft,
+      initialVelocity,
+    );
+    _pillController.animateWith(sim);
+  }
+
+  double _rubberBand(double overshoot, double dimension) {
+    if (overshoot == 0 || dimension <= 0) return 0;
+    const c = 0.28;
+    return (overshoot * dimension * c) / (dimension + c * overshoot.abs());
+  }
 
   List<({IconData icon, String label})> get _items => widget.isDealer
       ? const [
@@ -244,34 +311,68 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
     if (totalWidth <= 0) return;
     final itemCount = _items.length;
     final slotWidth = totalWidth / itemCount;
-    final rawLeft = (localPosition.dx - _dragGrabOffset)
-        .clamp(4.0, (totalWidth - slotWidth + 4.0).clamp(4.0, totalWidth));
-    final pillCenter = rawLeft + (slotWidth - 8) / 2;
+    const minLeft = 4.0;
+    final maxLeft = (totalWidth - slotWidth + 4.0).clamp(minLeft, totalWidth);
+
+    final unclampedLeft = localPosition.dx - _dragGrabOffset;
+    final double rubberBandedLeft;
+    if (unclampedLeft < minLeft) {
+      rubberBandedLeft = minLeft + _rubberBand(unclampedLeft - minLeft, slotWidth);
+    } else if (unclampedLeft > maxLeft) {
+      rubberBandedLeft = maxLeft + _rubberBand(unclampedLeft - maxLeft, slotWidth);
+    } else {
+      rubberBandedLeft = unclampedLeft;
+    }
+
+    // Track 1:1 directly on the controller without calling setState per move.
+    _pillController.value = rubberBandedLeft;
+
+    final pillCenter = rubberBandedLeft.clamp(minLeft, maxLeft) + (slotWidth - 8) / 2;
     final targetIndex = (pillCenter / slotWidth)
         .clamp(0.0, itemCount - 0.001)
         .floor();
 
     if (targetIndex != _hoveredIndex) {
       HapticFeedback.selectionClick();
+      setState(() {
+        _hoveredIndex = targetIndex;
+      });
     }
-    setState(() {
-      _hoveredIndex = targetIndex;
-      _dragPillLeft = rawLeft;
-    });
   }
 
-  void _handleDragEnd() {
+  void _handleDragEnd(double totalWidth, {double velocityX = 0.0}) {
     if (!_isDragging) return;
-    final selected = _hoveredIndex;
+    final itemCount = _items.length;
+    final slotWidth = totalWidth > 0 ? totalWidth / itemCount : _lastSlotWidth;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    int targetIndex = _hoveredIndex ?? widget.selectedIndex;
+    if (!reduceMotion && slotWidth > 0 && velocityX.abs() > 150) {
+      // Exponential momentum projection (Apple Designing Fluid Interfaces)
+      const decel = 0.99;
+      final projectedOffset = (velocityX / 1000.0) * decel / (1.0 - decel) * 0.14;
+      final pillCenter = _pillController.value + (slotWidth - 8) / 2 + projectedOffset;
+      targetIndex = (pillCenter / slotWidth)
+          .clamp(0.0, itemCount - 0.001)
+          .floor();
+    }
+
     setState(() {
       _isDragging = false;
       _hoveredIndex = null;
-      _dragPillLeft = null;
     });
-    if (selected != null) {
-      HapticFeedback.lightImpact();
-      widget.onTap(selected);
+
+    if (slotWidth > 0) {
+      final targetLeft = targetIndex * slotWidth + 4.0;
+      _animatePillTo(
+        targetLeft,
+        velocity: reduceMotion ? 0.0 : velocityX,
+        fromGesture: true,
+      );
     }
+
+    HapticFeedback.lightImpact();
+    widget.onTap(targetIndex);
   }
 
   void _handleTapItem(int index) {
@@ -353,24 +454,27 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
                     final itemCount = items.length;
                     final totalWidth = constraints.maxWidth;
                     final slotWidth = totalWidth / itemCount;
-                    final restingLeft = _activeDisplayIndex * slotWidth + 4;
-                    final pillLeft = _isDragging
-                        ? (_dragPillLeft ?? restingLeft)
-                        : restingLeft;
+                    final restingLeft = _activeDisplayIndex * slotWidth + 4.0;
+                    if (_lastSlotWidth == 0.0 && slotWidth > 0) {
+                      _pillController.value = restingLeft;
+                    }
+                    _lastSlotWidth = slotWidth;
 
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onHorizontalDragStart: (details) {
-                        final initialLeft = widget.selectedIndex * slotWidth + 4;
+                        _pillController.stop();
+                        final liveLeft = _pillController.value;
                         final pillSpan = slotWidth - 8;
                         final touchInsidePill =
-                            details.localPosition.dx >= initialLeft &&
-                            details.localPosition.dx <= initialLeft + pillSpan;
+                            details.localPosition.dx >= liveLeft &&
+                            details.localPosition.dx <= liveLeft + pillSpan;
                         _dragGrabOffset = touchInsidePill
-                            ? (details.localPosition.dx - initialLeft)
+                            ? (details.localPosition.dx - liveLeft)
                             : pillSpan / 2;
                         setState(() {
                           _isDragging = true;
+                          _pressedIndex = null;
                           _hoveredIndex = widget.selectedIndex;
                         });
                         _handleDragUpdate(details.localPosition, totalWidth);
@@ -378,9 +482,28 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
                       onHorizontalDragUpdate: (details) {
                         _handleDragUpdate(details.localPosition, totalWidth);
                       },
-                      onHorizontalDragEnd: (_) => _handleDragEnd(),
-                      onHorizontalDragCancel: _handleDragEnd,
+                      onHorizontalDragEnd: (details) => _handleDragEnd(
+                        totalWidth,
+                        velocityX: details.velocity.pixelsPerSecond.dx,
+                      ),
+                      onHorizontalDragCancel: () => _handleDragEnd(totalWidth),
+                      onTapDown: (details) {
+                        final index = (details.localPosition.dx / slotWidth)
+                            .clamp(0.0, itemCount - 0.001)
+                            .floor();
+                        if (_pressedIndex != index) {
+                          setState(() => _pressedIndex = index);
+                        }
+                      },
+                      onTapCancel: () {
+                        if (_pressedIndex != null) {
+                          setState(() => _pressedIndex = null);
+                        }
+                      },
                       onTapUp: (details) {
+                        if (_pressedIndex != null) {
+                          setState(() => _pressedIndex = null);
+                        }
                         final index = (details.localPosition.dx / slotWidth)
                             .clamp(0.0, itemCount - 0.001)
                             .floor();
@@ -388,16 +511,18 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
                       },
                       child: Stack(
                         children: [
-                          // Sliding glass pill background involving both the icon and the label
-                          AnimatedPositioned(
-                            duration: (_isDragging || reduceMotion)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 260),
-                            curve: Curves.easeOutCubic,
-                            left: pillLeft,
-                            top: 4,
-                            bottom: 4,
-                            width: slotWidth - 8,
+                          // Sliding glass pill driven directly by spring/drag controller
+                          AnimatedBuilder(
+                            animation: _pillController,
+                            builder: (context, child) {
+                              return Positioned(
+                                left: _pillController.value,
+                                top: 4,
+                                bottom: 4,
+                                width: slotWidth - 8,
+                                child: child!,
+                              );
+                            },
                             child: Container(decoration: activePillDecoration),
                           ),
 
@@ -435,7 +560,9 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
     required String label,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isSelected = _activeDisplayIndex == index;
+    final isPressed = _pressedIndex == index && !reduceMotion;
     final selectedColor = isDark
         ? AppDarkColors.offWhite
         : AppDarkColors.darkGrey;
@@ -443,30 +570,37 @@ class _FloatingBottomBarState extends State<FloatingBottomBar> {
         ? AppDarkColors.textSubtitle
         : AppColors.textSubtitle;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 21,
-            color: isSelected ? selectedColor : inactiveColor,
-          ),
-          const SizedBox(height: 3),
-          AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 180),
-            style: TextStyle(
-              fontFamily: 'Helvetica Neue',
-              fontSize: 11.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+    return AnimatedScale(
+      scale: isPressed ? 0.92 : 1.0,
+      duration: reduceMotion
+          ? Duration.zero
+          : Duration(milliseconds: isPressed ? 80 : 180),
+      curve: isPressed ? Curves.easeOut : Curves.easeOutCubic,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 21,
               color: isSelected ? selectedColor : inactiveColor,
-              letterSpacing: -0.2,
             ),
-            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
+            const SizedBox(height: 3),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 180),
+              style: TextStyle(
+                fontFamily: 'Helvetica Neue',
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? selectedColor : inactiveColor,
+                letterSpacing: -0.2,
+              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
       ),
     );
   }

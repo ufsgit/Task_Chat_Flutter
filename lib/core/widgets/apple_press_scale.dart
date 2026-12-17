@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 /// Instant pointer-down scale feedback following Apple's "kill latency" rule.
@@ -20,6 +21,7 @@ class ApplePressScale extends StatefulWidget {
 
 class _ApplePressScaleState extends State<ApplePressScale> {
   bool _isPressed = false;
+  Offset? _downPosition;
 
   void _setPressed(bool value) {
     if (!widget.enabled || _isPressed == value) return;
@@ -33,9 +35,25 @@ class _ApplePressScaleState extends State<ApplePressScale> {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _setPressed(true),
-      onPointerUp: (_) => _setPressed(false),
-      onPointerCancel: (_) => _setPressed(false),
+      onPointerDown: (event) {
+        _downPosition = event.position;
+        _setPressed(true);
+      },
+      onPointerMove: (event) {
+        if (!_isPressed || _downPosition == null) return;
+        if ((event.position - _downPosition!).distance > kTouchSlop) {
+          _downPosition = null;
+          _setPressed(false);
+        }
+      },
+      onPointerUp: (_) {
+        _downPosition = null;
+        _setPressed(false);
+      },
+      onPointerCancel: (_) {
+        _downPosition = null;
+        _setPressed(false);
+      },
       child: AnimatedScale(
         scale: (_isPressed && widget.enabled && !reduceMotion)
             ? widget.pressedScale
