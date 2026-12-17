@@ -17,12 +17,19 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Fitmate — Customer & Lead Management">
+
+  <!-- Status bar & theme colors matching AppColors / AppDarkColors -->
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F7F9">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191A1D">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fitmate">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -31,6 +38,30 @@
 
   <title>Fitmate</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      background-color: #F6F7F9;
+    }
+    @media (prefers-color-scheme: dark) {
+      html, body {
+        background-color: #191A1D;
+      }
+    }
+    input, textarea, select {
+      font-size: 16px;
+    }
+    flt-glass-pane, button, a, [role="button"] {
+      touch-action: manipulation;
+    }
+  </style>
 </head>
 <body>
   <!--
