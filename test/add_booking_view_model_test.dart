@@ -7,12 +7,12 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:task_chat/api/api.dart';
 import 'package:task_chat/core/widgets/app_pill_notification.dart';
-import 'package:task_chat/new_booking/add_booking_view.dart';
-import 'package:task_chat/new_booking/add_booking_view_model.dart';
+import 'package:task_chat/new_booking/view/add_booking_view.dart';
+import 'package:task_chat/new_booking/viewmodel/add_booking_view_model.dart';
 import 'package:task_chat/new_booking/model/area_model.dart';
-import 'package:task_chat/new_booking/area_view_model.dart';
-import 'package:task_chat/new_booking/district_view_model.dart';
-import 'package:task_chat/new_booking/lead_data.dart';
+import 'package:task_chat/new_booking/viewmodel/area_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/district_view_model.dart';
+import 'package:task_chat/new_booking/model/add_booking_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -710,6 +710,78 @@ void main() {
         expect(areaUrls, isNotEmpty);
         expect(areaUrls.every((u) => u.contains('districtId=7')), isTrue);
         expect(areaVm.areas.first.name, 'Aluva');
+      },
+    );
+
+    testWidgets(
+      'AddBookingView(isCoordinator: true) fetches states from /api/areas/states, defaults to Kerala, and passes stateId to districts',
+      (WidgetTester tester) async {
+        final districtUrls = <String>[];
+        final mockClient = MockClient((request) async {
+          if (request.url.path.endsWith('/api/areas/states')) {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {'id': 2, 'name': 'Karnataka'},
+                  {'id': 1, 'name': 'Kerala'},
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/api/dropdowns/districts')) {
+            districtUrls.add(request.url.toString());
+            return http.Response(
+              jsonEncode({
+                'type': 'district',
+                'page': 1,
+                'limit': 20,
+                'count': 1,
+                'data': [
+                  {'id': 7, 'name': 'Ernakulam'},
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/api/dropdowns/areas')) {
+            return http.Response(
+              jsonEncode({
+                'type': 'area',
+                'page': 1,
+                'limit': 20,
+                'count': 1,
+                'data': [
+                  {'id': 12, 'name': 'Aluva', 'districtId': 7},
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        });
+
+        final bookingVm = AddBookingViewModel(client: mockClient);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AddBookingView(
+                isCoordinator: true,
+                viewModel: bookingVm,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('state_selector_dropdown')), findsOneWidget);
+        expect(find.text('State'), findsOneWidget);
+        expect(bookingVm.stateViewModel.selectedStateName, 'Kerala');
+        expect(bookingVm.stateViewModel.selectedStateId, 1);
+        expect(find.text('Kerala'), findsOneWidget);
+        expect(districtUrls, isNotEmpty);
+        expect(districtUrls.last, contains('stateId=1'));
       },
     );
   });

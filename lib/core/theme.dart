@@ -267,9 +267,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.surfaceWhite,
         elevation: 0,
         scrolledUnderElevation: 0,
-        shape: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
+        shape: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
         titleTextStyle: TextStyle(
           fontFamily: 'Helvetica Neue',
           color: AppColors.textPrimary,

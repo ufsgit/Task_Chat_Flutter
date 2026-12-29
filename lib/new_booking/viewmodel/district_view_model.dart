@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:task_chat/login_page/token_storage.dart';
-import '../api/api.dart';
-import '../api/authenticated_client.dart';
-import 'model/district_model.dart';
+import '../../api/api.dart';
+import '../../api/authenticated_client.dart';
+import '../model/district_model.dart';
 
 /// ViewModel managing state, API fetching, and selection for District dropdown.
 class DistrictViewModel extends ChangeNotifier {
@@ -37,13 +37,18 @@ class DistrictViewModel extends ChangeNotifier {
   String? get selectedDistrictName => _selectedDistrict?.name;
 
   /// Fetches district listings from ApiConfig.district_listing.
-  Future<void> fetchDistricts() async {
+  Future<void> fetchDistricts({int? stateId}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final uri = Uri.parse(ApiConfig.district_listing);
+      Uri uri = Uri.parse(ApiConfig.district_listing);
+      if (stateId != null && stateId > 0) {
+        final queryParams = Map<String, String>.from(uri.queryParameters);
+        queryParams['stateId'] = stateId.toString();
+        uri = uri.replace(queryParameters: queryParams);
+      }
       final headers = await TokenStorage().authHeaders();
 
       final response = await _client

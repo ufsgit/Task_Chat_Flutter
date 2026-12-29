@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/apple_press_scale.dart';
 import '../../core/widgets/user_circle_avatar.dart';
@@ -205,7 +205,7 @@ class ChatListItemTile extends StatelessWidget {
                                       const Color(0xFFDCFCE7),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: _MarqueeChipText(
+                                child: _FlashingChipText(
                                   text: extraBadgeText!,
                                   style: TextStyle(
                                     fontSize: 11,
@@ -256,58 +256,72 @@ class ChatListItemTile extends StatelessWidget {
   }
 }
 
-/// Shared ticker clock so all overflowing chip marquees scroll in sync.
-class _MarqueeSyncClock {
-  static final ValueNotifier<int> elapsedUs = ValueNotifier<int>(0);
-  static Ticker? _ticker;
+/// Shared clock so all 2-part chips flash between branch head and district in sync.
+class _ChipFlashSyncClock {
+  static final ValueNotifier<int> phase = ValueNotifier<int>(0);
+  static Timer? _timer;
   static int _subscribers = 0;
 
   static void attach() {
     if (TokenStorage.isTestEnvironment) return;
     _subscribers++;
-    _ticker ??= Ticker((elapsed) {
-      elapsedUs.value = elapsed.inMicroseconds;
-    })..start();
+    _timer ??= Timer.periodic(const Duration(milliseconds: 1800), (_) {
+      phase.value = (phase.value + 1) % 2;
+    });
   }
 
   static void detach() {
     if (_subscribers <= 0) return;
     _subscribers--;
     if (_subscribers == 0) {
-      _ticker?.dispose();
-      _ticker = null;
-      elapsedUs.value = 0;
+      _timer?.cancel();
+      _timer = null;
+      phase.value = 0;
     }
   }
 }
 
-/// Continuously scrolls text from right to left in sync across all chips.
-class _MarqueeChipText extends StatefulWidget {
+/// Flashes between two parts (branch head name and district name) in sync.
+class _FlashingChipText extends StatefulWidget {
   final String text;
   final TextStyle style;
 
-  const _MarqueeChipText({required this.text, required this.style});
+  const _FlashingChipText({required this.text, required this.style});
 
   @override
-  State<_MarqueeChipText> createState() => _MarqueeChipTextState();
+  State<_FlashingChipText> createState() => _FlashingChipTextState();
 }
 
-class _MarqueeChipTextState extends State<_MarqueeChipText> {
-  static const double _gap = 28.0;
-  static const int _cycleUs = 4500 * 1000;
+class _FlashingChipTextState extends State<_FlashingChipText> {
+  static const List<String> _separators = [' - ', ' – ', ' — ', ' / ', ' | ', ', '];
   bool _attached = false;
+
+  (String, String?) _splitParts(String raw) {
+    final trimmed = raw.trim();
+    for (final sep in _separators) {
+      final idx = trimmed.indexOf(sep);
+      if (idx > 0) {
+        final first = trimmed.substring(0, idx).trim();
+        final second = trimmed.substring(idx + sep.length).trim();
+        if (first.isNotEmpty && second.isNotEmpty) {
+          return (first, second);
+        }
+      }
+    }
+    return (trimmed, null);
+  }
 
   void _ensureAttached() {
     if (!_attached && !TokenStorage.isTestEnvironment) {
       _attached = true;
-      _MarqueeSyncClock.attach();
+      _ChipFlashSyncClock.attach();
     }
   }
 
   void _ensureDetached() {
     if (_attached) {
       _attached = false;
-      _MarqueeSyncClock.detach();
+      _ChipFlashSyncClock.detach();
     }
   }
 
@@ -322,79 +336,37 @@ class _MarqueeChipTextState extends State<_MarqueeChipText> {
     final effectiveStyle = DefaultTextStyle.of(
       context,
     ).style.merge(widget.style);
-    final textScaler = MediaQuery.textScalerOf(context);
+    final (branchHead, district) = _splitParts(widget.text);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: widget.text, style: effectiveStyle),
-          maxLines: 1,
-          textDirection: Directionality.of(context),
-          textScaler: textScaler,
-        )..layout();
+    if (district == null) {
+      _ensureDetached();
+      return Text(
+        branchHead,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: effectiveStyle,
+      );
+    }
 
-        final textWidth = painter.width;
-        final maxWidth = constraints.maxWidth;
-        if (!maxWidth.isFinite || textWidth <= maxWidth) {
-          _ensureDetached();
-          return Text(
-            widget.text,
+    _ensureAttached();
+
+    return ValueListenableBuilder<int>(
+      valueListenable: _ChipFlashSyncClock.phase,
+      builder: (context, phase, _) {
+        final displayText = phase == 0 ? branchHead : district;
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          child: Text(
+            displayText,
+            key: ValueKey<String>('$phase:$displayText'),
             maxLines: 1,
-            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: effectiveStyle,
-          );
-        }
-
-        final cycleWidth = textWidth + _gap;
-        _ensureAttached();
-
-        final textWidget = Text(
-          widget.text,
-          maxLines: 1,
-          softWrap: false,
-          style: effectiveStyle,
-        );
-
-        if (TokenStorage.isTestEnvironment) {
-          return ClipRect(
-            child: SizedBox(
-              width: maxWidth,
-              height: painter.height,
-              child: OverflowBox(
-                maxWidth: double.infinity,
-                alignment: Alignment.centerLeft,
-                child: textWidget,
-              ),
-            ),
-          );
-        }
-
-        return ClipRect(
-          child: SizedBox(
-            width: maxWidth,
-            height: painter.height,
-            child: OverflowBox(
-              maxWidth: double.infinity,
-              alignment: Alignment.centerLeft,
-              child: ValueListenableBuilder<int>(
-                valueListenable: _MarqueeSyncClock.elapsedUs,
-                builder: (context, elapsed, child) {
-                  final progress = (elapsed % _cycleUs) / _cycleUs;
-                  return Transform.translate(
-                    offset: Offset(-cycleWidth * progress, 0),
-                    child: child,
-                  );
-                },
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    textWidget,
-                    const SizedBox(width: _gap),
-                    textWidget,
-                  ],
-                ),
-              ),
-            ),
           ),
         );
       },

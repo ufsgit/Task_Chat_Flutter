@@ -1,24 +1,27 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../core/widgets/app_pill_notification.dart';
-import '../core/widgets/circular_back_button.dart';
-import '../core/widgets/document_preview_upload_page.dart';
-import '../core/theme.dart';
-import '../api/document_upload_service.dart';
-import '../login_page/login_model.dart';
-import '../settings/settings_model.dart';
-import 'add_booking_view_model.dart';
-import 'area_view_model.dart';
-import 'district_view_model.dart';
-import 'lead_data.dart';
-import 'widgets/area_selector_dropdown.dart';
-import 'widgets/district_selector_dropdown.dart';
-import 'widgets/lead_document_upload_card.dart';
-import 'widgets/lead_form_card.dart';
-import 'widgets/lead_labeled_row.dart';
-import 'widgets/lead_stage_selector.dart';
-import 'widgets/location_link_card.dart';
+import '../../core/widgets/app_pill_notification.dart';
+import '../../core/widgets/circular_back_button.dart';
+import '../../core/widgets/document_preview_upload_page.dart';
+import '../../core/theme.dart';
+import '../../api/document_upload_service.dart';
+import '../../login_page/login_model.dart';
+import '../../settings/settings_model.dart';
+import '../viewmodel/add_booking_view_model.dart';
+import '../viewmodel/area_view_model.dart';
+import '../viewmodel/district_view_model.dart';
+import '../model/add_booking_model.dart';
+import '../model/state_model.dart';
+import '../viewmodel/state_view_model.dart';
+import '../widgets/area_selector_dropdown.dart';
+import '../widgets/district_selector_dropdown.dart';
+import '../widgets/lead_document_upload_card.dart';
+import '../widgets/lead_form_card.dart';
+import '../widgets/lead_labeled_row.dart';
+import '../widgets/lead_stage_selector.dart';
+import '../widgets/location_link_card.dart';
+import '../widgets/state_selector_dropdown.dart';
 
 class AddBookingView extends StatefulWidget {
   final LeadFormData? initialData;
@@ -27,6 +30,7 @@ class AddBookingView extends StatefulWidget {
   final VoidCallback? onCancel;
   final AreaViewModel? areaViewModel;
   final DistrictViewModel? districtViewModel;
+  final StateViewModel? stateViewModel;
   final AddBookingViewModel? viewModel;
   final bool? isCoordinator;
 
@@ -38,6 +42,7 @@ class AddBookingView extends StatefulWidget {
     this.onCancel,
     this.areaViewModel,
     this.districtViewModel,
+    this.stateViewModel,
     this.viewModel,
     this.isCoordinator,
   });
@@ -63,6 +68,7 @@ class _AddBookingViewState extends State<AddBookingView> {
   late List<String> _stages;
   late int _selectedStageIndex;
   late bool _isCoordinator;
+  String? _selectedState;
   String? _selectedDistrict;
 
   @override
@@ -81,6 +87,7 @@ class _AddBookingViewState extends State<AddBookingView> {
     _selectedStageIndex = stageIdx != -1 ? stageIdx : 0;
 
     _isCoordinator = widget.isCoordinator ?? false;
+    _selectedState = data.stateName;
     _selectedDistrict = data.district;
 
     if (widget.viewModel != null) {
@@ -90,8 +97,15 @@ class _AddBookingViewState extends State<AddBookingView> {
       _viewModel = AddBookingViewModel(
         areaViewModel: widget.areaViewModel,
         districtViewModel: widget.districtViewModel,
+        stateViewModel: widget.stateViewModel,
       );
       _isLocalViewModel = true;
+    }
+
+    if (data.stateId != null && data.stateId! > 0) {
+      _viewModel.stateViewModel.selectStateById(data.stateId);
+    } else if (data.stateName != null && data.stateName!.isNotEmpty) {
+      _viewModel.stateViewModel.selectStateByName(data.stateName);
     }
 
     if (data.district != null && data.district!.isNotEmpty) {
@@ -121,6 +135,15 @@ class _AddBookingViewState extends State<AddBookingView> {
       user = await UserProfileData.loadUser();
       if (!mounted) return;
       if (user != null) {
+        if (user.stateName != null && user.stateName!.isNotEmpty) {
+          setState(() {
+            _selectedState = user!.stateName;
+          });
+          _viewModel.stateViewModel.selectStateByName(user.stateName);
+        } else if (user.stateId != null && user.stateId! > 0) {
+          _viewModel.stateViewModel.selectStateById(user.stateId);
+        }
+
         if (user.districtName != null && user.districtName!.isNotEmpty) {
           setState(() {
             _selectedDistrict = user!.districtName;
@@ -132,7 +155,19 @@ class _AddBookingViewState extends State<AddBookingView> {
       }
     }
 
-    await _viewModel.districtViewModel.fetchDistricts();
+    await _viewModel.stateViewModel.fetchStates();
+    if (!mounted) return;
+
+    final resolvedStateName = _viewModel.stateViewModel.selectedStateName;
+    if (resolvedStateName != null && resolvedStateName.isNotEmpty) {
+      setState(() {
+        _selectedState = resolvedStateName;
+      });
+    }
+
+    await _viewModel.districtViewModel.fetchDistricts(
+      stateId: _viewModel.stateViewModel.selectedStateId,
+    );
     if (!mounted) return;
 
     if (user != null) {
@@ -166,6 +201,12 @@ class _AddBookingViewState extends State<AddBookingView> {
       setState(() {
         _isCoordinator = isCoord;
         _viewModel.areaViewModel.isCoordinator = isCoord;
+        if (user.stateName != null && user.stateName!.isNotEmpty) {
+          _selectedState = user.stateName;
+          _viewModel.stateViewModel.selectStateByName(user.stateName);
+        } else if (user.stateId != null && user.stateId! > 0) {
+          _viewModel.stateViewModel.selectStateById(user.stateId);
+        }
         if (user.districtName != null && user.districtName!.isNotEmpty) {
           _selectedDistrict = user.districtName;
           _viewModel.districtViewModel.selectDistrictByName(user.districtName);
@@ -174,7 +215,17 @@ class _AddBookingViewState extends State<AddBookingView> {
         }
       });
       if (isCoord) {
-        await _viewModel.districtViewModel.fetchDistricts();
+        await _viewModel.stateViewModel.fetchStates();
+        if (!mounted) return;
+        final resolvedStateName = _viewModel.stateViewModel.selectedStateName;
+        if (resolvedStateName != null && resolvedStateName.isNotEmpty) {
+          setState(() {
+            _selectedState = resolvedStateName;
+          });
+        }
+        await _viewModel.districtViewModel.fetchDistricts(
+          stateId: _viewModel.stateViewModel.selectedStateId,
+        );
         if (!mounted) return;
         if (user.districtId != null && user.districtId! > 0) {
           _viewModel.districtViewModel.selectDistrictById(user.districtId);
@@ -214,11 +265,46 @@ class _AddBookingViewState extends State<AddBookingView> {
     super.dispose();
   }
 
+  Future<void> _onStateSelected(StateItem item) async {
+    setState(() {
+      _selectedState = item.name;
+      _selectedDistrict = null;
+    });
+    _viewModel.stateViewModel.selectState(item);
+    _viewModel.districtViewModel.clearSelection();
+    _viewModel.areaViewModel.clearSelection();
+    await _viewModel.districtViewModel.fetchDistricts(stateId: item.id);
+    if (!mounted) return;
+    final newDistrict = _viewModel.districtViewModel.selectedDistrict;
+    if (newDistrict != null) {
+      setState(() {
+        _selectedDistrict = newDistrict.name;
+      });
+      if (newDistrict.id > 0) {
+        _viewModel.areaViewModel.fetchAreas(
+          isCoordinator: true,
+          districtId: newDistrict.id,
+        );
+      }
+    }
+  }
+
   Future<void> _handleSave() async {
     final selectedStage =
         (_selectedStageIndex >= 0 && _selectedStageIndex < _stages.length)
         ? _stages[_selectedStageIndex]
         : (_stages.isNotEmpty ? _stages[0] : 'NEW');
+
+    final stateVm = _viewModel.stateViewModel;
+    final selectedStateItem = stateVm.selectedState;
+    final effectiveStateId = _isCoordinator
+        ? (selectedStateItem != null && selectedStateItem.id > 0
+              ? selectedStateItem.id
+              : null)
+        : null;
+    final effectiveStateName = _isCoordinator
+        ? (_selectedState ?? selectedStateItem?.name)
+        : null;
 
     final districtVm = _viewModel.districtViewModel;
     final selectedDistrictItem = districtVm.selectedDistrict;
@@ -240,6 +326,8 @@ class _AddBookingViewState extends State<AddBookingView> {
       stage: selectedStage,
       areaId: _viewModel.areaViewModel.selectedAreaId,
       areaName: _viewModel.areaViewModel.selectedAreaName,
+      stateId: effectiveStateId,
+      stateName: effectiveStateName,
       districtId: effectiveDistrictId,
       districtName: effectiveDistrictName,
       district: effectiveDistrictName,
@@ -475,8 +563,26 @@ class _AddBookingViewState extends State<AddBookingView> {
                 ),
               ),
               const SizedBox(height: 14),
-              // 4. District Selector Card (for Coordinator role)
+              // 4. State & District Selector Cards (for Coordinator role)
               if (_isCoordinator) ...[
+                ListenableBuilder(
+                  listenable: _viewModel.stateViewModel,
+                  builder: (context, _) {
+                    final stateVm = _viewModel.stateViewModel;
+                    final currentSelectedState =
+                        _selectedState ??
+                        stateVm.selectedStateName ??
+                        stateVm.states.firstOrNull?.name;
+
+                    return StateSelectorDropdown(
+                      selectedState: currentSelectedState,
+                      stateItems: stateVm.states,
+                      isLoading: stateVm.isLoading,
+                      onStateItemSelected: _onStateSelected,
+                    );
+                  },
+                ),
+                const SizedBox(height: 14),
                 ListenableBuilder(
                   listenable: _viewModel.districtViewModel,
                   builder: (context, _) {

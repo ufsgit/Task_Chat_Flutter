@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:task_chat/new_booking/add_booking_view.dart';
-import 'package:task_chat/new_booking/add_booking_view_model.dart';
-import 'package:task_chat/new_booking/area_view_model.dart';
-import 'package:task_chat/new_booking/district_view_model.dart';
+import 'package:task_chat/new_booking/view/add_booking_view.dart';
+import 'package:task_chat/new_booking/viewmodel/add_booking_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/area_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/district_view_model.dart';
 import 'package:task_chat/new_booking/widgets/lead_document_upload_card.dart';
 
 void main() {

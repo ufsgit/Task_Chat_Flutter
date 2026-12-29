@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../model/area_model.dart';
-import '../area_view_model.dart';
+import '../viewmodel/area_view_model.dart';
 import 'lead_form_card.dart';
 
 /// A dropdown selector widget for Areas/Districts built with MVVM architecture.

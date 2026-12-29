@@ -314,10 +314,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
       if (!mounted) return;
 
       if (brochures.isEmpty) {
-        AppNotification.showError(
-          context,
-          'Failed to load doc',
-        );
+        AppNotification.showError(context, 'Failed to load doc');
         return;
       }
 
@@ -354,10 +351,12 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final surfaceBg = isDark ? AppDarkColors.surfaceCard : Colors.white;
-    final textPrimary =
-        isDark ? AppDarkColors.textPrimary : AppColors.textPrimary;
-    final textSecondary =
-        isDark ? AppDarkColors.textSecondary : AppColors.textSecondary;
+    final textPrimary = isDark
+        ? AppDarkColors.textPrimary
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? AppDarkColors.textSecondary
+        : AppColors.textSecondary;
     final borderColor = isDark ? AppDarkColors.border : AppColors.border;
 
     final selected = brochures.map((b) => b.url).toSet();
@@ -436,21 +435,23 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           itemBuilder: (context, index) {
                             final item = brochures[index];
                             final isChecked = selected.contains(item.url);
-                            final lower = (item.fileName ?? item.url).toLowerCase();
+                            final lower = (item.fileName ?? item.url)
+                                .toLowerCase();
                             final IconData fileIcon = lower.endsWith('.pdf')
                                 ? Icons.picture_as_pdf_rounded
                                 : (lower.endsWith('.png') ||
-                                        lower.endsWith('.jpg') ||
-                                        lower.endsWith('.jpeg') ||
-                                        lower.endsWith('.webp'))
-                                    ? Icons.image_rounded
-                                    : Icons.insert_drive_file_rounded;
+                                      lower.endsWith('.jpg') ||
+                                      lower.endsWith('.jpeg') ||
+                                      lower.endsWith('.webp'))
+                                ? Icons.image_rounded
+                                : Icons.insert_drive_file_rounded;
 
                             return CheckboxListTile(
                               value: isChecked,
                               activeColor: AppColors.primaryGreen,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               controlAffinity: ListTileControlAffinity.trailing,
                               secondary: Container(
                                 width: 38,
@@ -477,7 +478,8 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                   color: textPrimary,
                                 ),
                               ),
-                              subtitle: item.fileName != null &&
+                              subtitle:
+                                  item.fileName != null &&
                                       item.fileName != item.title
                                   ? Text(
                                       item.fileName!,
@@ -511,8 +513,9 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                   Navigator.of(sheetContext).pop(null),
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(color: borderColor),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -532,13 +535,14 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                               onPressed: selected.isEmpty
                                   ? null
                                   : () => Navigator.of(
-                                        sheetContext,
-                                      ).pop(selected.toList()),
+                                      sheetContext,
+                                    ).pop(selected.toList()),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primaryGreen,
                                 foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 13),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -655,7 +659,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Data sharing',
+                            'Share details',
                             style: TextStyle(
                               fontFamily: 'Helvetica Neue',
                               color: primaryTextColor,
@@ -677,7 +681,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Brochure sharing',
+                            'Share brochure',
                             style: TextStyle(
                               fontFamily: 'Helvetica Neue',
                               color: primaryTextColor,

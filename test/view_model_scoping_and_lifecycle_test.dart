@@ -6,9 +6,9 @@ import 'package:task_chat/Coordinator/coordinator_view_model.dart';
 import 'package:task_chat/customer_details/customer_details_model.dart';
 import 'package:task_chat/customer_details/customer_details_view_model.dart';
 import 'package:task_chat/login_page/login_view_model.dart';
-import 'package:task_chat/new_booking/add_booking_view_model.dart';
-import 'package:task_chat/new_booking/area_view_model.dart';
-import 'package:task_chat/new_booking/district_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/add_booking_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/area_view_model.dart';
+import 'package:task_chat/new_booking/viewmodel/district_view_model.dart';
 import 'package:task_chat/today/today_view_model.dart';
 
 class ClosableTrackableClient extends http.BaseClient {

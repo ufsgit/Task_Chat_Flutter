@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:task_chat/new_booking/add_booking_view.dart';
+import 'package:task_chat/new_booking/view/add_booking_view.dart';
 import '../core/theme.dart';
 import 'today_model.dart';
 import 'today_view_model.dart';
@@ -11,6 +11,7 @@ import 'widgets/today_filter_bottom_sheet.dart';
 import 'widgets/today_skeleton_loading.dart';
 import '../core/page_transition/slide_up_route.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
+import '../dealers/view/dealers_view.dart';
 import '../customer_details/customer_details_model.dart';
 import '../customer_details/customer_details_view.dart';
 import '../services/new_lead_service.dart';
@@ -240,21 +241,58 @@ class _TodayPageState extends State<TodayPage> {
       scrolledUnderElevation: 0,
       titleSpacing: 20,
       toolbarHeight: 68,
-      title: const FitmateAppBarTitle(),
+      title: const FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: FitmateAppBarTitle(),
+      ),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16.0),
           child: Row(
             children: [
+              if (!widget.isDealer) ...[
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('today_dealer_button'),
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () {
+                      Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).push(SlideUpRoute(page: const DealersView()));
+                    },
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppDarkColors.primaryRed
+                            : AppColors.primaryRed,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Dealer',
+                        style: TextStyle(
+                          fontFamily: 'Helvetica Neue',
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Material(
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: () async {
-                    await Navigator.of(
-                      context,
-                      rootNavigator: true,
-                    ).push(
+                    await Navigator.of(context, rootNavigator: true).push(
                       SlideUpRoute(
                         page: const AddBookingView(isCoordinator: true),
                       ),

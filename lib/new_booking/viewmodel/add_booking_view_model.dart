@@ -2,11 +2,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:task_chat/login_page/token_storage.dart';
-import '../api/api.dart';
-import '../api/authenticated_client.dart';
+import '../../api/api.dart';
+import '../../api/authenticated_client.dart';
 import 'area_view_model.dart';
 import 'district_view_model.dart';
-import 'lead_data.dart';
+import '../model/add_booking_model.dart';
+import 'state_view_model.dart';
 
 /// Result state returned after attempting to save a booking.
 class SaveBookingResult {
@@ -29,8 +30,10 @@ class AddBookingViewModel extends ChangeNotifier {
   final bool _isInternalClient;
   final AreaViewModel areaViewModel;
   final DistrictViewModel districtViewModel;
+  final StateViewModel stateViewModel;
   final bool _isInternalAreaViewModel;
   final bool _isInternalDistrictViewModel;
+  final bool _isInternalStateViewModel;
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -39,13 +42,16 @@ class AddBookingViewModel extends ChangeNotifier {
     http.Client? client,
     AreaViewModel? areaViewModel,
     DistrictViewModel? districtViewModel,
+    StateViewModel? stateViewModel,
   })  : _client = client ?? AuthenticatedClient(),
         _isInternalClient = client == null,
         _isInternalAreaViewModel = areaViewModel == null,
         _isInternalDistrictViewModel = districtViewModel == null,
+        _isInternalStateViewModel = stateViewModel == null,
         areaViewModel = areaViewModel ?? AreaViewModel(client: client),
         districtViewModel =
-            districtViewModel ?? DistrictViewModel(client: client);
+            districtViewModel ?? DistrictViewModel(client: client),
+        stateViewModel = stateViewModel ?? StateViewModel(client: client);
 
   bool get isSubmitting => _isSubmitting;
   String? get errorMessage => _errorMessage;
@@ -187,6 +193,9 @@ class AddBookingViewModel extends ChangeNotifier {
     }
     if (_isInternalDistrictViewModel) {
       districtViewModel.dispose();
+    }
+    if (_isInternalStateViewModel) {
+      stateViewModel.dispose();
     }
     super.dispose();
   }

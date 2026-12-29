@@ -7,6 +7,8 @@ class LeadFormData {
   final String stage;
   final int? areaId;
   final String? areaName;
+  final int? stateId;
+  final String? stateName;
   final int? districtId;
   final String? districtName;
   final String? district;
@@ -21,6 +23,8 @@ class LeadFormData {
     this.stage = 'NEW',
     this.areaId,
     this.areaName,
+    this.stateId,
+    this.stateName,
     this.districtId,
     this.districtName,
     this.district,
@@ -36,6 +40,8 @@ class LeadFormData {
     String? stage,
     int? areaId,
     String? areaName,
+    int? stateId,
+    String? stateName,
     int? districtId,
     String? districtName,
     String? district,
@@ -50,6 +56,8 @@ class LeadFormData {
       stage: stage ?? this.stage,
       areaId: areaId ?? this.areaId,
       areaName: areaName ?? this.areaName,
+      stateId: stateId ?? this.stateId,
+      stateName: stateName ?? this.stateName,
       districtId: districtId ?? this.districtId,
       districtName: districtName ?? this.districtName,
       district: district ?? this.district,
@@ -73,6 +81,8 @@ class LeadFormData {
       'status': _formatStatus(stage),
       'areaId': areaId,
       'areaName': areaName ?? '',
+      if (stateId != null && stateId! > 0) 'stateId': stateId,
+      if (stateName != null && stateName!.isNotEmpty) 'stateName': stateName,
       if (districtId != null && districtId! > 0) 'districtId': districtId,
       if (effectiveDistrictName != null &&
           effectiveDistrictName.isNotEmpty) ...{
@@ -111,6 +121,10 @@ class LeadFormData {
           ? json['areaId'] as int
           : int.tryParse(json['areaId']?.toString() ?? ''),
       areaName: json['areaName'] as String?,
+      stateId: json['stateId'] is int
+          ? json['stateId'] as int
+          : int.tryParse(json['stateId']?.toString() ?? ''),
+      stateName: json['stateName']?.toString(),
       districtId: json['districtId'] is int
           ? json['districtId'] as int
           : int.tryParse(json['districtId']?.toString() ?? ''),

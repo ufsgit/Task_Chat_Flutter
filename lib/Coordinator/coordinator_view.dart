@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:task_chat/new_booking/add_booking_view.dart';
+import 'package:task_chat/new_booking/view/add_booking_view.dart';
 import '../core/page_transition/slide_up_route.dart';
 import '../core/theme.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
+import '../dealers/view/dealers_view.dart';
 import '../customer_details/customer_details_model.dart';
 import '../customer_details/customer_details_view.dart';
 import '../services/new_lead_service.dart';
@@ -242,35 +243,73 @@ class _CoordinatorViewState extends State<CoordinatorView> {
             scrolledUnderElevation: 0,
             titleSpacing: 20,
             toolbarHeight: 68,
-            title: const FitmateAppBarTitle(),
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: FitmateAppBarTitle(),
+            ),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 18.0),
-                child: GestureDetector(
-                  onTap: () async {
-                    await Navigator.of(context).push(
-                      SlideUpRoute(
-                        page: const AddBookingView(isCoordinator: true),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      key: const Key('coordinator_dealer_button'),
+                      onTap: () {
+                        Navigator.of(context, rootNavigator: true).push(
+                          SlideUpRoute(page: const DealersView()),
+                        );
+                      },
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(100),
+                          color: isDark
+                              ? AppDarkColors.primaryRed
+                              : AppColors.primaryRed,
+                        ),
+                        child: const Text(
+                          'Dealer',
+                          style: TextStyle(
+                            fontFamily: 'Helvetica Neue',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                    );
-                    if (mounted) {
-                      _viewModel.fetchBookings();
-                    }
-                  },
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(100),
-                      color: AppColors.surfaceGrey,
                     ),
-                    child: const Icon(
-                      Icons.add,
-                      color: Colors.black87,
-                      size: 22,
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          SlideUpRoute(
+                            page: const AddBookingView(isCoordinator: true),
+                          ),
+                        );
+                        if (mounted) {
+                          _viewModel.fetchBookings();
+                        }
+                      },
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(100),
+                          color: AppColors.surfaceGrey,
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          color: Colors.black87,
+                          size: 22,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ],
