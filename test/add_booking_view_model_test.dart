@@ -632,5 +632,85 @@ void main() {
       expect(areaUrls.last, contains('districtId=1'));
       expect(areaVm.areas.first.name, 'Aluva');
     });
+
+    testWidgets(
+      'AddBookingView(isCoordinator: true) keeps logged-in branch head district instead of defaulting to first district (Alappuzha) and fetches matching areas',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({
+          'auth_user_profile': jsonEncode({
+            'id': 4,
+            'username': 'branch_ekm',
+            'roleId': 3,
+            'role': 'branch_head',
+            'name': 'Rajesh Menon',
+            'districtId': 7,
+            'districtName': 'Ernakulam',
+          }),
+        });
+
+        final areaUrls = <String>[];
+        final mockClient = MockClient((request) async {
+          if (request.url.path.endsWith('/api/dropdowns/districts')) {
+            return http.Response(
+              jsonEncode({
+                'type': 'district',
+                'page': 1,
+                'limit': 20,
+                'count': 2,
+                'data': [
+                  {'id': 1, 'name': 'Alappuzha'},
+                  {'id': 7, 'name': 'Ernakulam'},
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path.endsWith('/api/dropdowns/areas')) {
+            areaUrls.add(request.url.toString());
+            return http.Response(
+              jsonEncode({
+                'type': 'area',
+                'page': 1,
+                'limit': 20,
+                'count': 1,
+                'data': [
+                  {'id': 12, 'name': 'Aluva', 'districtId': 7},
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        });
+
+        final areaVm = AreaViewModel(client: mockClient);
+        final districtVm = DistrictViewModel(client: mockClient);
+        final bookingVm = AddBookingViewModel(
+          client: mockClient,
+          areaViewModel: areaVm,
+          districtViewModel: districtVm,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AddBookingView(
+                isCoordinator: true,
+                viewModel: bookingVm,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(districtVm.selectedDistrictName, 'Ernakulam');
+        expect(districtVm.selectedDistrictId, 7);
+        expect(find.text('Ernakulam'), findsOneWidget);
+        expect(find.text('Alappuzha'), findsNothing);
+        expect(areaUrls, isNotEmpty);
+        expect(areaUrls.every((u) => u.contains('districtId=7')), isTrue);
+        expect(areaVm.areas.first.name, 'Aluva');
+      },
+    );
   });
 }

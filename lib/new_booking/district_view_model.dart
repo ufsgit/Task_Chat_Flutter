@@ -59,9 +59,16 @@ class DistrictViewModel extends ChangeNotifier {
 
             // Preserve or re-match current selected district if applicable
             if (_selectedDistrict != null) {
-              final match = _districts.where((d) =>
-                  d.name.toLowerCase() == _selectedDistrict!.name.toLowerCase() ||
-                  d.id == _selectedDistrict!.id).firstOrNull;
+              final targetId = _selectedDistrict!.id;
+              final targetName = _selectedDistrict!.name.trim().toLowerCase();
+              final match = _districts.where((d) {
+                if (targetId > 0 && d.id == targetId) return true;
+                if (targetName.isNotEmpty &&
+                    d.name.toLowerCase() == targetName) {
+                  return true;
+                }
+                return false;
+              }).firstOrNull;
               if (match != null) {
                 _selectedDistrict = match;
               }
@@ -97,7 +104,9 @@ class DistrictViewModel extends ChangeNotifier {
       return;
     }
     final trimmed = name.trim().toLowerCase();
-    final match = _districts.where((d) => d.name.toLowerCase() == trimmed).firstOrNull;
+    final match = _districts
+        .where((d) => d.name.toLowerCase() == trimmed)
+        .firstOrNull;
     if (match != null) {
       selectDistrict(match);
     } else {
@@ -116,6 +125,9 @@ class DistrictViewModel extends ChangeNotifier {
     final match = _districts.where((d) => d.id == id).firstOrNull;
     if (match != null) {
       selectDistrict(match);
+    } else if (id > 0) {
+      // Preserve ID until fetchDistricts() resolves the full DistrictItem.
+      selectDistrict(DistrictItem(id: id, name: ''));
     }
   }
 

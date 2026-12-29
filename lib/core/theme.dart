@@ -502,45 +502,45 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 abstract final class AppDarkColors {
   // Core FM Palette Tokens
   static const Color primaryRed = Color(0xFFFF6B6B);
-  static const Color charcoal = Color(0xFF252629);
-  static const Color deepCharcoal = Color(0xFF191A1D);
-  static const Color offWhite = Color(0xFFF2F3F4);
-  static const Color mutedSilver = Color(0xFFAEB3B8);
-  static const Color darkGrey = Color(0xFF35373B);
+  static const Color charcoal = Color(0xFF1A1B1F);
+  static const Color deepCharcoal = Color(0xFF111214);
+  static const Color offWhite = Color(0xFFF4F5F7);
+  static const Color mutedSilver = Color(0xFF9CA3AF);
+  static const Color darkGrey = Color(0xFF2A2D33);
 
   // Aliased Brand Accent Tokens (driven by primaryRed)
   static const Color primaryGreen = primaryRed;
   static const Color whatsappGreen = primaryRed;
   static const Color brandGreen = primaryRed;
 
-  // Backgrounds: Deep Charcoal -> Charcoal -> Dark Grey surface hierarchy
+  // Backgrounds: Deep Charcoal -> Surface -> Card -> Elevated Controls -> Popovers
   static const Color scaffoldBackground = deepCharcoal;
   static const Color surface = charcoal;
-  static const Color surfaceCard = darkGrey;
-  static const Color surfaceGrey = darkGrey;
-  static const Color surfaceGreyLight = Color(0xFF3F4247);
+  static const Color surfaceCard = Color(0xFF1E2024);
+  static const Color surfaceGrey = Color(0xFF24262B);
+  static const Color surfaceGreyLight = darkGrey;
   static const Color surfaceSecondary = charcoal;
 
-  // Text & Neutral Colors (Off-white & Muted Silver)
+  // Text & Neutral Colors (Off-white -> Cool Silver -> Muted Silver)
   static const Color textPrimary = offWhite;
-  static const Color textSecondary = mutedSilver;
+  static const Color textSecondary = Color(0xFFC8CCD2);
   static const Color textSubtitle = mutedSilver;
-  static const Color textPlaceholder = Color(0xFF7D838A);
+  static const Color textPlaceholder = Color(0xFF6E747E);
 
-  // Borders & Dividers
-  static const Color border = Color(0xFF45484E);
-  static const Color divider = Color(0xFF2E3035);
+  // Borders & Dividers (Subtle Apple-style hairline separation)
+  static const Color border = Color(0xFF32353C);
+  static const Color divider = Color(0xFF282A30);
 
-  // Status & Badges (Restrained, readable tones)
-  static const Color completedBg = Color(0xFF162B22);
+  // Status & Badges (Restrained, high-contrast tones on #1E2024 cards)
+  static const Color completedBg = Color(0xFF12281F);
   static const Color completedText = Color(0xFF34D399);
-  static const Color cancelledBg = Color(0xFF361D20);
+  static const Color cancelledBg = Color(0xFF31181C);
   static const Color cancelledText = Color(0xFFF87171);
-  static const Color newBg = Color(0xFF1A283E);
+  static const Color newBg = Color(0xFF152338);
   static const Color newText = Color(0xFF60A5FA);
-  static const Color inProgressBg = Color(0xFF1A283E);
+  static const Color inProgressBg = Color(0xFF152338);
   static const Color inProgressText = Color(0xFF60A5FA);
-  static const Color scheduledBg = Color(0xFF332615);
+  static const Color scheduledBg = Color(0xFF2E2212);
   static const Color scheduledText = Color(0xFFFBBF24);
 
   // Chips & Avatar backgrounds
@@ -550,8 +550,8 @@ abstract final class AppDarkColors {
   static const Color chipUnselectedBg = charcoal;
   static const Color chipUnselectedText = mutedSilver;
 
-  // Dropdowns & Dialogs
-  static const Color dropdownBackground = charcoal;
+  // Dropdowns & Dialogs (Elevated above cards for proper depth)
+  static const Color dropdownBackground = Color(0xFF24262B);
   static const Color dropdownItemText = textPrimary;
 }
 

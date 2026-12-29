@@ -72,8 +72,14 @@ class UserModel {
       phone: json['phone']?.toString(),
       stateId: json['stateId'] as int?,
       stateName: json['stateName']?.toString(),
-      districtId: json['districtId'] as int?,
-      districtName: json['districtName']?.toString(),
+      districtId: json['districtId'] is int
+          ? json['districtId'] as int
+          : json['district_id'] is int
+          ? json['district_id'] as int
+          : int.tryParse(
+              (json['districtId'] ?? json['district_id'])?.toString() ?? '',
+            ),
+      districtName: (json['districtName'] ?? json['district_name'])?.toString(),
       districtCode: json['districtCode']?.toString(),
       address: json['address']?.toString(),
       isActive: json['isActive'] as int?,

@@ -6,6 +6,7 @@ import '../core/widgets/circular_back_button.dart';
 import '../core/widgets/document_preview_upload_page.dart';
 import '../core/theme.dart';
 import '../api/document_upload_service.dart';
+import '../login_page/login_model.dart';
 import '../settings/settings_model.dart';
 import 'add_booking_view_model.dart';
 import 'area_view_model.dart';
@@ -100,15 +101,7 @@ class _AddBookingViewState extends State<AddBookingView> {
     if (widget.isCoordinator != null) {
       if (_isCoordinator) {
         _viewModel.areaViewModel.isCoordinator = true;
-        final dId = _viewModel.districtViewModel.selectedDistrictId;
-        _viewModel.areaViewModel.fetchAreas(
-          isCoordinator: true,
-          districtId: dId,
-        );
-        _viewModel.districtViewModel.fetchDistricts();
-        if (data.district == null || data.district!.isEmpty) {
-          _prefillUserDistrict();
-        }
+        _initCoordinatorDistrictAndAreas(data);
       } else {
         _viewModel.areaViewModel.isCoordinator = false;
         _viewModel.areaViewModel.fetchAreas(isCoordinator: false);
@@ -122,21 +115,48 @@ class _AddBookingViewState extends State<AddBookingView> {
     }
   }
 
-  Future<void> _prefillUserDistrict() async {
-    final user = await UserProfileData.loadUser();
-    if (!mounted || user == null) return;
-    if (user.districtName != null && user.districtName!.isNotEmpty) {
+  Future<void> _initCoordinatorDistrictAndAreas(LeadFormData data) async {
+    UserModel? user;
+    if (data.district == null || data.district!.isEmpty) {
+      user = await UserProfileData.loadUser();
+      if (!mounted) return;
+      if (user != null) {
+        if (user.districtName != null && user.districtName!.isNotEmpty) {
+          setState(() {
+            _selectedDistrict = user!.districtName;
+          });
+          _viewModel.districtViewModel.selectDistrictByName(user.districtName);
+        } else if (user.districtId != null && user.districtId! > 0) {
+          _viewModel.districtViewModel.selectDistrictById(user.districtId);
+        }
+      }
+    }
+
+    await _viewModel.districtViewModel.fetchDistricts();
+    if (!mounted) return;
+
+    if (user != null) {
+      if (user.districtId != null && user.districtId! > 0) {
+        _viewModel.districtViewModel.selectDistrictById(user.districtId);
+      } else if (user.districtName != null && user.districtName!.isNotEmpty) {
+        _viewModel.districtViewModel.selectDistrictByName(user.districtName);
+      }
+    }
+
+    final resolvedName = _viewModel.districtViewModel.selectedDistrictName;
+    if (resolvedName != null && resolvedName.isNotEmpty) {
       setState(() {
-        _selectedDistrict = user.districtName;
+        _selectedDistrict = resolvedName;
       });
-      _viewModel.districtViewModel.selectDistrictByName(user.districtName);
     }
-    if (user.districtId != null && user.districtId! > 0) {
-      _viewModel.areaViewModel.fetchAreas(
-        isCoordinator: true,
-        districtId: user.districtId,
-      );
-    }
+
+    final selectedDId = _viewModel.districtViewModel.selectedDistrictId;
+    final effectiveDistrictId =
+        (selectedDId != null && selectedDId > 0) ? selectedDId : user?.districtId;
+    _viewModel.areaViewModel.fetchAreas(
+      isCoordinator: true,
+      districtId: effectiveDistrictId,
+    );
   }
 
   Future<void> _loadCoordinatorRole() async {
@@ -149,14 +169,26 @@ class _AddBookingViewState extends State<AddBookingView> {
         if (user.districtName != null && user.districtName!.isNotEmpty) {
           _selectedDistrict = user.districtName;
           _viewModel.districtViewModel.selectDistrictByName(user.districtName);
+        } else if (user.districtId != null && user.districtId! > 0) {
+          _viewModel.districtViewModel.selectDistrictById(user.districtId);
         }
       });
       if (isCoord) {
+        await _viewModel.districtViewModel.fetchDistricts();
+        if (!mounted) return;
+        if (user.districtId != null && user.districtId! > 0) {
+          _viewModel.districtViewModel.selectDistrictById(user.districtId);
+        }
+        final resolvedName = _viewModel.districtViewModel.selectedDistrictName;
+        if (resolvedName != null && resolvedName.isNotEmpty) {
+          setState(() {
+            _selectedDistrict = resolvedName;
+          });
+        }
         final selectedDId = _viewModel.districtViewModel.selectedDistrictId;
         final dId = (selectedDId != null && selectedDId > 0)
             ? selectedDId
             : user.districtId;
-        _viewModel.districtViewModel.fetchDistricts();
         _viewModel.areaViewModel.fetchAreas(
           isCoordinator: true,
           districtId: dId,

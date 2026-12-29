@@ -16,6 +16,7 @@ class AreaViewModel extends ChangeNotifier {
   bool isCoordinator;
   int? districtId;
   bool _isLoading = false;
+  int _fetchGeneration = 0;
   String? _errorMessage;
   List<AreaItem> _areas = [];
   AreaItem? _selectedArea;
@@ -71,6 +72,7 @@ class AreaViewModel extends ChangeNotifier {
     if (page != null) _page = page;
     if (limit != null) _limit = limit;
 
+    final generation = ++_fetchGeneration;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -117,6 +119,8 @@ class AreaViewModel extends ChangeNotifier {
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 10));
 
+      if (generation != _fetchGeneration) return;
+
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
@@ -143,10 +147,13 @@ class AreaViewModel extends ChangeNotifier {
         _errorMessage = 'Failed to load areas (${response.statusCode})';
       }
     } catch (e) {
+      if (generation != _fetchGeneration) return;
       _errorMessage = 'Network error: $e';
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _fetchGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
