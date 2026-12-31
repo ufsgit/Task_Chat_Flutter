@@ -86,7 +86,10 @@ class _BottomNavigatorState extends State<BottomNavigator> {
         ? UserProfileData.fromUserModel(widget.user!)
         : null;
     final homeTab = widget.isCoordinator
-        ? CoordinatorPage(viewModel: _coordinatorViewModel)
+        ? CoordinatorPage(
+            viewModel: _coordinatorViewModel,
+            isCompanyAdmin: widget.user?.isCompanyAdmin,
+          )
         : TodayPage(
             viewModel: _todayViewModel,
             isDealer: _isDealer,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import '../../core/widgets/app_pill_notification.dart';
@@ -26,6 +27,9 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
   int _managerPage = 1;
   final int _managerLimit = 20;
   int _managerTotalCount = 0;
+  int _managerFetchGeneration = 0;
+  String _managerSearchQuery = '';
+  Timer? _managerSearchDebounce;
   bool _isLoadingChips = false;
   bool _isUploadingDocument = false;
   bool _hasStatusError = false;
@@ -138,80 +142,108 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
     }
     final list = _branchManagers.map((m) => m.listingLabel).toList();
 
-    if (_selectedBranchManager.isNotEmpty &&
+    if (_managerSearchQuery.isEmpty &&
+        _selectedBranchManager.isNotEmpty &&
         !list.contains(_selectedBranchManager)) {
       list.insert(0, _selectedBranchManager);
     }
     return list;
   }
 
+  /// Debounced handler for searching branch managers via `ApiConfig.branch_head_search`.
+  void onBranchManagerSearchChanged(String query) {
+    _managerSearchDebounce?.cancel();
+    _managerSearchQuery = query.trim();
+    if (TokenStorage.isTestEnvironment) {
+      loadBranchManagers(search: _managerSearchQuery);
+      return;
+    }
+    _managerSearchDebounce = Timer(const Duration(milliseconds: 300), () {
+      loadBranchManagers(search: _managerSearchQuery);
+    });
+  }
+
   /// Fetches branch head managers from API and updates available options.
-  Future<void> loadBranchManagers({bool refresh = false}) async {
+  Future<void> loadBranchManagers({
+    bool refresh = false,
+    String? search,
+  }) async {
+    if (search != null) {
+      _managerSearchQuery = search.trim();
+    }
+    final generation = ++_managerFetchGeneration;
     _isLoadingManagers = true;
     _managerPage = 1;
     notifyListeners();
 
     try {
+      final activeSearch = _managerSearchQuery;
       final result = await _logic.fetchBranchManagersPaginated(
         page: _managerPage,
         limit: _managerLimit,
+        search: activeSearch,
       );
+      if (generation != _managerFetchGeneration) return;
 
       final managers = result.users.isNotEmpty
           ? result.users
           : await _logic.fetchBranchManagers(
               page: _managerPage,
               limit: _managerLimit,
+              search: activeSearch,
             );
+      if (generation != _managerFetchGeneration) return;
 
       if (managers.isNotEmpty) {
         _branchManagers = managers;
         _managerTotalCount = result.count > 0 ? result.count : managers.length;
         _hasMoreManagers = result.hasMore;
 
-        final labels = _branchManagers.map((m) => m.listingLabel).toList();
+        if (activeSearch.isEmpty) {
+          final labels = _branchManagers.map((m) => m.listingLabel).toList();
 
-        // If customer has an assigned branch head, match it
-        BranchHeadUser? matched;
-        if (customer.branchHeadId != null) {
-          matched = _branchManagers
-              .where((m) => m.id == customer.branchHeadId)
-              .firstOrNull;
-        }
+          // If customer has an assigned branch head, match it
+          BranchHeadUser? matched;
+          if (customer.branchHeadId != null) {
+            matched = _branchManagers
+                .where((m) => m.id == customer.branchHeadId)
+                .firstOrNull;
+          }
 
-        final targetName =
-            (customer.branchHeadName != null &&
-                customer.branchHeadName!.trim().isNotEmpty)
-            ? customer.branchHeadName!.trim()
-            : (_selectedBranchManager.isNotEmpty
-                  ? _selectedBranchManager
-                  : null);
+          final targetName =
+              (customer.branchHeadName != null &&
+                  customer.branchHeadName!.trim().isNotEmpty)
+              ? customer.branchHeadName!.trim()
+              : (_selectedBranchManager.isNotEmpty
+                    ? _selectedBranchManager
+                    : null);
 
-        if (matched == null && targetName != null) {
-          matched = _branchManagers
-              .where(
-                (m) =>
-                    m.listingLabel.toLowerCase().trim() ==
-                        targetName.toLowerCase().trim() ||
-                    m.name.toLowerCase().trim() ==
-                        targetName.toLowerCase().trim() ||
-                    (m.displayLabel != null &&
-                        m.displayLabel!.toLowerCase().trim() ==
-                            targetName.toLowerCase().trim()) ||
-                    m.username.toLowerCase().trim() ==
-                        targetName.toLowerCase().trim(),
-              )
-              .firstOrNull;
-        }
+          if (matched == null && targetName != null) {
+            matched = _branchManagers
+                .where(
+                  (m) =>
+                      m.listingLabel.toLowerCase().trim() ==
+                          targetName.toLowerCase().trim() ||
+                      m.name.toLowerCase().trim() ==
+                          targetName.toLowerCase().trim() ||
+                      (m.displayLabel != null &&
+                          m.displayLabel!.toLowerCase().trim() ==
+                              targetName.toLowerCase().trim()) ||
+                      m.username.toLowerCase().trim() ==
+                          targetName.toLowerCase().trim(),
+                )
+                .firstOrNull;
+          }
 
-        if (matched != null) {
-          _selectedBranchManager = matched.listingLabel;
-        } else if (targetName != null && labels.contains(targetName)) {
-          _selectedBranchManager = targetName;
-        } else if ((_selectedBranchManager.isEmpty ||
-                !labels.contains(_selectedBranchManager)) &&
-            labels.isNotEmpty) {
-          _selectedBranchManager = labels.first;
+          if (matched != null) {
+            _selectedBranchManager = matched.listingLabel;
+          } else if (targetName != null && labels.contains(targetName)) {
+            _selectedBranchManager = targetName;
+          } else if ((_selectedBranchManager.isEmpty ||
+                  !labels.contains(_selectedBranchManager)) &&
+              labels.isNotEmpty) {
+            _selectedBranchManager = labels.first;
+          }
         }
       } else {
         _branchManagers = [];
@@ -221,8 +253,10 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
     } catch (_) {
       // Ignored - fallback to availableBranchManagers
     } finally {
-      _isLoadingManagers = false;
-      notifyListeners();
+      if (generation == _managerFetchGeneration) {
+        _isLoadingManagers = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -232,22 +266,28 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
       return;
     }
 
+    final generation = _managerFetchGeneration;
     _isLoadingMoreManagers = true;
     notifyListeners();
 
     try {
       final nextPage = _managerPage + 1;
+      final activeSearch = _managerSearchQuery;
       final result = await _logic.fetchBranchManagersPaginated(
         page: nextPage,
         limit: _managerLimit,
+        search: activeSearch,
       );
+      if (generation != _managerFetchGeneration) return;
 
       final newManagers = result.users.isNotEmpty
           ? result.users
           : await _logic.fetchBranchManagers(
               page: nextPage,
               limit: _managerLimit,
+              search: activeSearch,
             );
+      if (generation != _managerFetchGeneration) return;
 
       if (newManagers.isNotEmpty) {
         _managerPage = nextPage;
@@ -272,8 +312,7 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
     }
   }
 
-  List<String> get availableOptions =>
-      statusChips.map((c) => c.label).toList();
+  List<String> get availableOptions => statusChips.map((c) => c.label).toList();
 
   /// Loads status filter chips from GET /api/status.
   Future<void> loadStatusChips() async {
@@ -478,6 +517,7 @@ class CoordinatorUpdateStatusViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _managerSearchDebounce?.cancel();
     _notesController.dispose();
     if (_shouldCloseClient) {
       _logic.client.close();

@@ -150,6 +150,7 @@ class _CoordinatorUpdateStatusViewState
                     hasMore: _viewModel.hasMoreManagers,
                     isLoadingMore: _viewModel.isLoadingMoreManagers,
                     onLoadMore: _viewModel.loadNextBranchManagersPage,
+                    onSearchChanged: _viewModel.onBranchManagerSearchChanged,
                   ),
 
                   const SizedBox(height: 20),

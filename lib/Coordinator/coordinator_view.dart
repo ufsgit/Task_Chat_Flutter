@@ -5,6 +5,8 @@ import 'package:task_chat/new_booking/view/add_booking_view.dart';
 import '../core/page_transition/slide_up_route.dart';
 import '../core/theme.dart';
 import '../core/widgets/fitmate_app_bar_title.dart';
+import '../dealers/view/dealers_view.dart';
+import '../settings/settings_model.dart';
 import '../customer_details/customer_details_model.dart';
 import '../customer_details/customer_details_view.dart';
 import '../services/new_lead_service.dart';
@@ -20,8 +22,9 @@ import 'widgets/super_admin_filter_bottom_sheet.dart';
 /// Displays filtered leads with assigned Branch Manager badges and status filtering.
 class CoordinatorView extends StatefulWidget {
   final CoordinatorViewModel? viewModel;
+  final bool? isCompanyAdmin;
 
-  const CoordinatorView({super.key, this.viewModel});
+  const CoordinatorView({super.key, this.viewModel, this.isCompanyAdmin});
 
   @override
   State<CoordinatorView> createState() => _CoordinatorViewState();
@@ -35,10 +38,15 @@ class _CoordinatorViewState extends State<CoordinatorView> {
   late final bool _internalViewModel;
   late final ScrollController _scrollController;
   bool _showScrollToTop = false;
+  late bool _isCompanyAdmin;
 
   @override
   void initState() {
     super.initState();
+    _isCompanyAdmin = widget.isCompanyAdmin ?? false;
+    if (widget.isCompanyAdmin == null) {
+      _loadCompanyAdminRole();
+    }
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
     NewLeadService.instance.addRefreshListener(_onNewLeadRefresh);
@@ -50,6 +58,15 @@ class _CoordinatorViewState extends State<CoordinatorView> {
       _internalViewModel = true;
     }
     _viewModel.fetchBookings();
+  }
+
+  Future<void> _loadCompanyAdminRole() async {
+    final user = await UserProfileData.loadUser();
+    if (mounted && user != null && user.isCompanyAdmin) {
+      setState(() {
+        _isCompanyAdmin = true;
+      });
+    }
   }
 
   void _onNewLeadRefresh() {
@@ -250,31 +267,67 @@ class _CoordinatorViewState extends State<CoordinatorView> {
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 18.0),
-                child: GestureDetector(
-                  onTap: () async {
-                    await Navigator.of(context).push(
-                      SlideUpRoute(
-                        page: const AddBookingView(isCoordinator: true),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isCompanyAdmin) ...[
+                      GestureDetector(
+                        key: const Key('company_admin_dealer_button'),
+                        onTap: () {
+                          Navigator.of(context, rootNavigator: true).push(
+                            SlideUpRoute(page: const DealersView()),
+                          );
+                        },
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(100),
+                            color: isDark
+                                ? AppDarkColors.primaryRed
+                                : AppColors.primaryRed,
+                          ),
+                          child: const Text(
+                            'Dealer',
+                            style: TextStyle(
+                              fontFamily: 'Helvetica Neue',
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ),
-                    );
-                    if (mounted) {
-                      _viewModel.fetchBookings();
-                    }
-                  },
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(100),
-                      color: AppColors.surfaceGrey,
+                      const SizedBox(width: 8),
+                    ],
+                    GestureDetector(
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          SlideUpRoute(
+                            page: const AddBookingView(isCoordinator: true),
+                          ),
+                        );
+                        if (mounted) {
+                          _viewModel.fetchBookings();
+                        }
+                      },
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(100),
+                          color: AppColors.surfaceGrey,
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          color: Colors.black87,
+                          size: 22,
+                        ),
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.add,
-                      color: Colors.black87,
-                      size: 22,
-                    ),
-                  ),
+                  ],
                 ),
               ),
             ],

@@ -87,6 +87,9 @@ class UserModel {
     );
   }
 
+  /// Role 1 represents Company Admin.
+  bool get isCompanyAdmin => roleId == 1;
+
   /// Role 1 & 2 represent Coordinator.
   bool get isCoordinator => roleId == 2 || roleId == 1;
 

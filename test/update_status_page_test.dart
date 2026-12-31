@@ -1377,4 +1377,108 @@ void main() {
       expect(selected, 'BM 3 (Page 2)');
     },
   );
+
+  testWidgets(
+    'BranchManagerFieldCard searches via branch_head_search (?search=Aluva&page=1&limit=20) and updates menu',
+    (WidgetTester tester) async {
+      final requestedUrls = <String>[];
+      final mockClient = MockClient((request) async {
+        requestedUrls.add(request.url.toString());
+        if (request.url.path.endsWith('/api/users/get_branch_heads_for_status_update')) {
+          final search = request.url.queryParameters['search'] ?? '';
+          if (search == 'Aluva') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {'id': 9, 'name': 'Aluva Branch Head', 'username': 'aluva_bh'},
+                ],
+                'page': 1,
+                'limit': 20,
+                'count': 1,
+              }),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {'id': 1, 'name': 'Kochi Branch Head', 'username': 'kochi_bh'},
+              ],
+              'page': 1,
+              'limit': 20,
+              'count': 1,
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+
+      final storage = TokenStorage();
+      await storage.savetoken('coord_token');
+
+      const customer = CustomerDetailsData(
+        id: '1',
+        name: 'John Doe',
+        inquiry: 'Fitmate Inquiry',
+        phoneNumber: '9876543210',
+        addressLine1: 'MG Road',
+        addressLine2: 'Kochi',
+        status: 'NEW',
+        notes: '',
+      );
+
+      final vm = CoordinatorUpdateStatusViewModel(
+        customer: customer,
+        client: mockClient,
+        tokenStorage: storage,
+      );
+      await vm.loadBranchManagers();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: vm,
+              builder: (context, _) => BranchManagerFieldCard(
+                selectedManager: vm.selectedBranchManager,
+                onManagerChanged: vm.setBranchManager,
+                managers: vm.availableManagers,
+                isLoading: vm.isLoadingManagers,
+                hasMore: vm.hasMoreManagers,
+                isLoadingMore: vm.isLoadingMoreManagers,
+                onLoadMore: vm.loadNextBranchManagersPage,
+                onSearchChanged: vm.onBranchManagerSearchChanged,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('BRANCH MANAGER'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('branch_manager_search_field')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('branch_manager_search_field')),
+        'Aluva',
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        requestedUrls.any(
+          (u) =>
+              u.contains('/api/users/get_branch_heads_for_status_update') &&
+              u.contains('search=Aluva') &&
+              u.contains('page=1') &&
+              u.contains('limit=20'),
+        ),
+        isTrue,
+      );
+      expect(find.text('Aluva Branch Head'), findsOneWidget);
+      // Selected manager stays in card only, not pinned at top of search results
+      expect(find.text('Kochi Branch Head'), findsOneWidget);
+    },
+  );
 }

@@ -218,11 +218,18 @@ class CoordinatorUpdateStatusLogic {
   Future<PaginatedBranchHeads> fetchBranchManagersPaginated({
     int page = 1,
     int limit = 20,
+    String? search,
   }) async {
     try {
-      final baseUri = Uri.parse(ApiConfig.branch_head_listing);
+      final trimmedSearch = search?.trim() ?? '';
+      final baseUri = Uri.parse(
+        trimmedSearch.isNotEmpty
+            ? ApiConfig.branch_head_search
+            : ApiConfig.branch_head_listing,
+      );
       final queryParams = <String, String>{
         ...baseUri.queryParameters,
+        if (trimmedSearch.isNotEmpty) 'search': trimmedSearch,
         'page': page.toString(),
         'limit': limit.toString(),
       };
@@ -292,8 +299,13 @@ class CoordinatorUpdateStatusLogic {
   Future<List<BranchHeadUser>> fetchBranchManagers({
     int page = 1,
     int limit = 20,
+    String? search,
   }) async {
-    final paginated = await fetchBranchManagersPaginated(page: page, limit: limit);
+    final paginated = await fetchBranchManagersPaginated(
+      page: page,
+      limit: limit,
+      search: search,
+    );
     return paginated.users;
   }
 

@@ -10,6 +10,7 @@ class BranchManagerFieldCard extends StatefulWidget {
   final bool hasMore;
   final bool isLoadingMore;
   final VoidCallback? onLoadMore;
+  final ValueChanged<String>? onSearchChanged;
   final EdgeInsetsGeometry? padding;
 
   const BranchManagerFieldCard({
@@ -21,6 +22,7 @@ class BranchManagerFieldCard extends StatefulWidget {
     this.hasMore = false,
     this.isLoadingMore = false,
     this.onLoadMore,
+    this.onSearchChanged,
     this.padding,
   });
 
@@ -30,12 +32,14 @@ class BranchManagerFieldCard extends StatefulWidget {
 
 class _MenuData {
   final List<String> managers;
+  final bool isLoading;
   final bool hasMore;
   final bool isLoadingMore;
   final String selectedManager;
 
   const _MenuData({
     required this.managers,
+    required this.isLoading,
     required this.hasMore,
     required this.isLoadingMore,
     required this.selectedManager,
@@ -51,6 +55,7 @@ class _BranchManagerFieldCardState extends State<BranchManagerFieldCard> {
     _menuDataNotifier = ValueNotifier<_MenuData>(
       _MenuData(
         managers: widget.managers ?? const [],
+        isLoading: widget.isLoading,
         hasMore: widget.hasMore,
         isLoadingMore: widget.isLoadingMore,
         selectedManager: widget.selectedManager,
@@ -65,6 +70,7 @@ class _BranchManagerFieldCardState extends State<BranchManagerFieldCard> {
       if (mounted) {
         _menuDataNotifier.value = _MenuData(
           managers: widget.managers ?? const [],
+          isLoading: widget.isLoading,
           hasMore: widget.hasMore,
           isLoadingMore: widget.isLoadingMore,
           selectedManager: widget.selectedManager,
@@ -150,6 +156,7 @@ class _BranchManagerFieldCardState extends State<BranchManagerFieldCard> {
                         widget.onManagerChanged(val);
                       },
                       onLoadMore: widget.onLoadMore,
+                      onSearchChanged: widget.onSearchChanged,
                     ),
                   ];
                 },
@@ -262,11 +269,13 @@ class _DynamicBranchManagerMenuEntry extends PopupMenuEntry<String> {
   final ValueNotifier<_MenuData> menuDataNotifier;
   final ValueChanged<String> onSelected;
   final VoidCallback? onLoadMore;
+  final ValueChanged<String>? onSearchChanged;
 
   const _DynamicBranchManagerMenuEntry({
     required this.menuDataNotifier,
     required this.onSelected,
     this.onLoadMore,
+    this.onSearchChanged,
   });
 
   @override
@@ -282,28 +291,18 @@ class _DynamicBranchManagerMenuEntry extends PopupMenuEntry<String> {
 
 class _DynamicBranchManagerMenuEntryState
     extends State<_DynamicBranchManagerMenuEntry> {
-  ScrollPosition? _scrollPosition;
+  final ScrollController _listScrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _attachScrollListener();
-    });
-  }
-
-  void _attachScrollListener() {
-    final scrollable = Scrollable.maybeOf(context);
-    if (scrollable != null && scrollable.position != _scrollPosition) {
-      _scrollPosition?.removeListener(_onScroll);
-      _scrollPosition = scrollable.position;
-      _scrollPosition?.addListener(_onScroll);
-    }
+  void initState() {
+    super.initState();
+    _listScrollController.addListener(_onScroll);
   }
 
   void _onScroll() {
-    final pos = _scrollPosition;
-    if (pos == null) return;
+    if (!_listScrollController.hasClients) return;
+    final pos = _listScrollController.position;
     // When user scrolls within 180 pixels of the bottom, trigger onLoadMore automatically
     if (pos.pixels >= pos.maxScrollExtent - 180) {
       final data = widget.menuDataNotifier.value;
@@ -315,8 +314,82 @@ class _DynamicBranchManagerMenuEntryState
 
   @override
   void dispose() {
-    _scrollPosition?.removeListener(_onScroll);
+    _listScrollController.removeListener(_onScroll);
+    _listScrollController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  Widget _buildSearchField(bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      child: TextField(
+        key: const Key('branch_manager_search_field'),
+        controller: _searchController,
+        onChanged: (val) {
+          setState(() {});
+          widget.onSearchChanged?.call(val);
+        },
+        style: TextStyle(
+          fontSize: 13.5,
+          color: isDark ? AppDarkColors.textPrimary : AppColors.textPrimary,
+        ),
+        decoration: InputDecoration(
+          hintText: 'Search branch manager...',
+          hintStyle: TextStyle(
+            fontSize: 13,
+            color: isDark
+                ? AppDarkColors.textPlaceholder
+                : AppColors.textPlaceholder,
+          ),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: 18,
+            color: isDark ? AppDarkColors.textSubtitle : AppColors.textSubtitle,
+          ),
+          suffixIcon: _searchController.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                    widget.onSearchChanged?.call('');
+                  },
+                )
+              : null,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 8,
+          ),
+          filled: true,
+          fillColor: isDark
+              ? AppDarkColors.surfaceSecondary
+              : AppColors.scaffoldBackground,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: isDark ? AppDarkColors.border : AppColors.border,
+              width: 1,
+            ),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(
+              color: isDark ? AppDarkColors.border : AppColors.border,
+              width: 1,
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(
+              color: AppColors.primaryGreen,
+              width: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -328,36 +401,67 @@ class _DynamicBranchManagerMenuEntryState
       builder: (context, data, _) {
         final list = data.managers;
 
-        if (list.isEmpty) {
-          return const SizedBox(
-            height: 48,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14),
-                child: Text(
-                  'No branch managers available',
-                  style: TextStyle(fontSize: 13.5),
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 260),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.onSearchChanged != null) _buildSearchField(isDark),
+              if (data.isLoading && list.isEmpty)
+                const SizedBox(
+                  height: 48,
+                  child: Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ),
+                )
+              else if (list.isEmpty)
+                const SizedBox(
+                  height: 48,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: Text(
+                        'No branch managers available',
+                        style: TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Flexible(
+                  child: SingleChildScrollView(
+                    controller: _listScrollController,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final name in list)
+                          _buildItem(
+                            context: context,
+                            name: name,
+                            isSelected: name == data.selectedManager,
+                            isDark: isDark,
+                          ),
+                        if (data.hasMore || data.isLoadingMore)
+                          _buildLoader(
+                            isDark: isDark,
+                            isLoading: data.isLoadingMore,
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          );
-        }
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final name in list)
-              _buildItem(
-                context: context,
-                name: name,
-                isSelected: name == data.selectedManager,
-                isDark: isDark,
-              ),
-            if (data.hasMore || data.isLoadingMore)
-              _buildLoader(isDark: isDark, isLoading: data.isLoadingMore),
-          ],
+            ],
+          ),
         );
       },
     );
